@@ -12,8 +12,9 @@ project merges. Follow both.
   `LIQUID_PARSER_MODE` to `lax`, `strict` or `strict2` to pick the parser.
 - `bundle exec rake spec` runs [liquid-spec](https://github.com/Shopify/liquid-spec) against each
   adapter in `spec/`. The Gemfile pins the liquid-spec revision. CI runs this too.
-- Every change has tests. Do not change `History.md` or `lib/liquid/version.rb` outside a release
-  pull request.
+- Every change has tests.
+- A change that users notice adds a line under `## Unreleased` at the top of `History.md`.
+  Only a release pull request changes `lib/liquid/version.rb`.
 
 ## No regex for parsing
 
@@ -32,33 +33,12 @@ reads them. Regex parsing accepts input it should reject and breaks on input it 
 
 ## Benchmarks
 
-A pull request that changes a hot path shows benchmarks of `main` against the branch in its
-description. Reviewers ask for them otherwise, and wasted allocations show up late.
+A pull request that changes the lexer, the tokenizer, the parser, `Context`, or code that runs
+while a template renders shows benchmarks of `main` against the branch in its description:
 
-- **When.** The change touches the lexer, the tokenizer, the parser, `Context`, or code that runs
-  while a template renders: a tag's or a node's `render`, variable lookup, filters. A change to
-  docs, tests or tooling only needs none.
-- **Which.**
-  - `performance/benchmark.rb`, each phase it reports: `tokenize`, `parse`, `render` and
-    `parse & render`. Run it with `bundle exec rake benchmark:strict2`, or the parser your change
-    touches. `PHASE=parse` runs one phase.
-  - A benchmark in `performance/unit/` for the code the change adds or rewrites
-    (`bundle exec rake benchmark:unit:all`). Add one when none covers it. Give it a case that
-    does not use the new code, so the report shows that existing templates did not get slower.
-- **Run `main` from its own copy**, with its own Gemfile:
+- `bundle exec rake benchmark:strict2`, which runs `performance/benchmark.rb`.
+- A benchmark in `performance/unit/` for the code the change adds or rewrites. Add one when none
+  covers it.
 
-  ```sh
-  dir=$(mktemp -d)
-  git archive origin/main | tar -x -C "$dir"
-  (cd "$dir" && bundle install && bundle exec ruby performance/benchmark.rb strict2)
-  ```
-
-  Do not run `main`'s code with `-I` from the branch's bundle: the gemspec path can load the
-  branch's `lib` instead. When unsure, check that `$LOADED_FEATURES.grep(%r{liquid/lexer})` names
-  the copy you meant. A benchmark file that the branch adds does not exist on `main`: copy it into
-  `main`'s copy, and guard the cases that need the new code.
-- **Report.** Run `main` and the branch one after the other, at least twice each, on the same
-  machine, with YJIT on as the benchmarks turn it on. The description's `Benchmark` section gives
-  the Ruby version and a table of iterations per second, `main` against the branch, for each
-  report. Explain a slowdown, and a gap between two things that should cost the same, such as a
-  new tag and the tag it mirrors.
+Run `main` from its own checkout with its own `bundle install`, not from the branch's bundle.
+Give the Ruby version, and explain a slowdown.
