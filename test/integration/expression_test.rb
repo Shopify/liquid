@@ -52,6 +52,7 @@ class ExpressionTest < Minitest::Test
   end
 
   def test_parse_still_accepts_a_string_scanner
+    require "strscan"
     ss = StringScanner.new("")
 
     assert_equal(1.2, Expression.parse("1.2.3", ss))
