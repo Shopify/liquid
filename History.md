@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Parse numbers in `Expression` with plain Ruby instead of `StringScanner`. The `ss` and `string_scanner` arguments of `Expression.parse`, `Expression.safe_parse` and `VariableLookup.parse` are optional and unused. `Context` no longer creates a `StringScanner`. [Gira Chawda]
 * Raise `Liquid::SyntaxError` instead of `ArgumentError` when a template with invalid bytes starts with a tag, a variable, or is a `{% liquid %}` body [Josh Faigan]
 
 ## 5.14.0

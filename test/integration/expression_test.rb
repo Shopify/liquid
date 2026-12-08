@@ -42,6 +42,24 @@ class ExpressionTest < Minitest::Test
     assert_kind_of(Liquid::VariableLookup, result)
   end
 
+  def test_parse_number_without_a_string_scanner
+    assert_equal(1.2, Expression.parse_number("1.2.3", nil))
+    assert_equal(123.0, Expression.parse_number("123.", nil))
+    assert_equal(-1.5, Expression.parse_number("-1.5.", nil))
+    refute(Expression.parse_number("1.2a", nil))
+    refute(Expression.parse_number("-a", nil))
+    refute(Expression.parse_number("-", nil))
+  end
+
+  def test_parse_still_accepts_a_string_scanner
+    ss = StringScanner.new("")
+
+    assert_equal(1.2, Expression.parse("1.2.3", ss))
+    assert_equal(1..3, Expression.parse("(1..3)", ss))
+    assert_equal("a", Expression.parse("a.b", ss).name)
+    assert_equal("a", VariableLookup.parse("a.b", ss).name)
+  end
+
   def test_range
     assert_template_result("3..4", "{{ ( 3 .. 4 ) }}")
     assert_expression_result(1..2, "(1..2)")
