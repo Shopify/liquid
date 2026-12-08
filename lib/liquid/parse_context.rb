@@ -51,7 +51,7 @@ module Liquid
     end
 
     def safe_parse_expression(parser)
-      Expression.safe_parse(parser, @string_scanner, @expression_cache)
+      Expression.safe_parse(parser, nil, @expression_cache)
     end
 
     def parse_expression(markup, safe: false)
@@ -66,7 +66,7 @@ module Liquid
         raise Liquid::InternalError, "unsafe parse_expression cannot be used in strict2 mode"
       end
 
-      Expression.parse(markup, @string_scanner, @expression_cache)
+      Expression.parse(markup, nil, @expression_cache)
     end
 
     def partial=(value)

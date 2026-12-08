@@ -42,6 +42,15 @@ class ExpressionTest < Minitest::Test
     assert_kind_of(Liquid::VariableLookup, result)
   end
 
+  def test_parse_number
+    assert_equal(1.2, Expression.parse_number("1.2.3"))
+    assert_equal(123.0, Expression.parse_number("123."))
+    assert_equal(-1.5, Expression.parse_number("-1.5."))
+    refute(Expression.parse_number("1.2a"))
+    refute(Expression.parse_number("-a"))
+    refute(Expression.parse_number("-"))
+  end
+
   def test_range
     assert_template_result("3..4", "{{ ( 3 .. 4 ) }}")
     assert_expression_result(1..2, "(1..2)")
