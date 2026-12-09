@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Add `Liquid::Deprecations.warn_on_every_call`, which makes each call to a deprecated API warn, not only the first call for each name [CP Clermont]
+
 ## 5.14.1
 
 * Hide the error text of a failing blank tag in strict2 again, as in lax and strict and as in 5.13.0 [CP Clermont]
