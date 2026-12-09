@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.14.1
+
 * Hide the error text of a failing blank tag in strict2 again, as in lax and strict and as in 5.13.0 [CP Clermont]
 * Raise `Liquid::SyntaxError` instead of `ArgumentError` when a template with invalid bytes starts with a tag, a variable, or is a `{% liquid %}` body [Josh Faigan]
 
