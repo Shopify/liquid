@@ -15,7 +15,7 @@ module Liquid
       'empty' => '',
       # in lax mode, minus sign can be a VariableLookup
       # For simplicity and performace, we treat it like a literal
-      '-' => VariableLookup.parse("-", nil).freeze,
+      '-' => VariableLookup.parse("-").freeze,
     }.freeze
 
     DOT = ".".ord
@@ -30,11 +30,11 @@ module Liquid
     FLOAT_REGEX = /\A(-?\d+)\.\d+\z/
 
     class << self
-      def safe_parse(parser, ss = StringScanner.new(""), cache = nil)
-        parse(parser.expression, ss, cache)
+      def safe_parse(parser, _ss = nil, cache = nil)
+        parse(parser.expression, nil, cache)
       end
 
-      def parse(markup, ss = StringScanner.new(""), cache = nil)
+      def parse(markup, _ss = nil, cache = nil)
         return unless markup
 
         markup = markup.strip # markup can be a frozen string
@@ -50,30 +50,30 @@ module Liquid
         if cache
           return cache[markup] if cache.key?(markup)
 
-          cache[markup] = inner_parse(markup, ss, cache).freeze
+          cache[markup] = inner_parse(markup, cache).freeze
         else
-          inner_parse(markup, ss, nil).freeze
+          inner_parse(markup, nil).freeze
         end
       end
 
-      def inner_parse(markup, ss, cache)
+      def inner_parse(markup, cache)
         if markup.start_with?("(") && markup.end_with?(")") && markup =~ RANGES_REGEX
           return RangeLookup.parse(
             Regexp.last_match(1),
             Regexp.last_match(2),
-            ss,
+            nil,
             cache,
           )
         end
 
-        if (num = parse_number(markup, ss))
+        if (num = parse_number(markup))
           num
         else
-          VariableLookup.parse(markup, ss, cache)
+          VariableLookup.parse(markup, nil, cache)
         end
       end
 
-      def parse_number(markup, ss)
+      def parse_number(markup)
         # check if the markup is simple integer or float
         case markup
         when INTEGER_REGEX
@@ -82,14 +82,13 @@ module Liquid
           return markup.to_f
         end
 
-        ss.string = markup
         # the first byte must be a digit or  a dash
-        byte = ss.scan_byte
+        byte = markup.getbyte(0)
 
         return false if byte != DASH && (byte < ZERO || byte > NINE)
 
         if byte == DASH
-          peek_byte = ss.peek_byte
+          peek_byte = markup.getbyte(1)
 
           # if it starts with a dash, the next byte must be a digit
           return false if peek_byte.nil? || !(peek_byte >= ZERO && peek_byte <= NINE)
@@ -98,8 +97,10 @@ module Liquid
         # The markup could be a float with multiple dots
         first_dot_pos = nil
         num_end_pos = nil
+        pos = 1
 
-        while (byte = ss.scan_byte)
+        while (byte = markup.getbyte(pos))
+          pos += 1
           return false if byte != DOT && (byte < ZERO || byte > NINE)
 
           # we found our number and now we are just scanning the rest of the string
@@ -107,15 +108,15 @@ module Liquid
 
           if byte == DOT
             if first_dot_pos.nil?
-              first_dot_pos = ss.pos
+              first_dot_pos = pos
             else
               # we found another dot, so we know that the number ends here
-              num_end_pos = ss.pos - 1
+              num_end_pos = pos - 1
             end
           end
         end
 
-        num_end_pos = markup.length if ss.eos?
+        num_end_pos = markup.length
 
         if num_end_pos
           # number ends with a number "123.123"
