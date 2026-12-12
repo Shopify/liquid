@@ -68,8 +68,8 @@ module Liquid
 
     private
 
-    def safe_parse_expression(parser)
-      parse_context.safe_parse_expression(parser)
+    def safe_parse_expression(parser, &block)
+      parse_context.safe_parse_expression(parser, &block)
     end
 
     def parse_expression(markup, safe: false)

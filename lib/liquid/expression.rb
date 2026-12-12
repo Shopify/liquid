@@ -31,7 +31,9 @@ module Liquid
 
     class << self
       def safe_parse(parser, _ss = nil, cache = nil)
-        parse(parser.expression, nil, cache)
+        markup = parser.expression
+        yield markup if block_given?
+        parse(markup, nil, cache)
       end
 
       def parse(markup, _ss = nil, cache = nil)

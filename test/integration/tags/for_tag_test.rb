@@ -55,8 +55,10 @@ HERE
   def test_for_with_range_endpoints_containing_double_dots
     assigns = { 'paths' => { '..' => 1, '...' => 5 } }
 
-    assert_template_result('12345', '{% for item in (1..paths["..."]) %}{{ item }}{% endfor %}', assigns)
-    assert_template_result('12345', '{% for item in (paths[".."]..paths["..."]) %}{{ item }}{% endfor %}', assigns)
+    with_error_modes(:strict2) do
+      assert_template_result('12345', '{% for item in (1..paths["..."]) %}{{ item }}{% endfor %}', assigns)
+      assert_template_result('12345', '{% for item in (paths[".."]..paths["..."]) %}{{ item }}{% endfor %}', assigns)
+    end
   end
 
   def test_for_with_multibyte_dotted_range_keys
@@ -68,8 +70,10 @@ HERE
         '(1..paths["' + prefix + '..."])',
       ]
 
-      ranges.each do |range|
-        assert_template_result('12345', '{% for item in ' + range + ' %}{{ item }}{% endfor %}', assigns)
+      with_error_modes(:strict2) do
+        ranges.each do |range|
+          assert_template_result('12345', '{% for item in ' + range + ' %}{{ item }}{% endfor %}', assigns)
+        end
       end
     end
   end
@@ -79,7 +83,9 @@ HERE
     upper = "é...".encode(Encoding::ISO_8859_1)
     markup = '{% for item in (paths["' + lower + '"]..paths["' + upper + '"]) %}{{ item }}{% endfor %}'
 
-    assert_template_result('12345', markup, { 'paths' => { lower => 1, upper => 5 } })
+    with_error_modes(:strict2) do
+      assert_template_result('12345', markup, { 'paths' => { lower => 1, upper => 5 } })
+    end
   end
 
   def test_for_with_hash_value_range
@@ -203,6 +209,13 @@ HERE
       789
       XPCTD
     assert_template_result(expected, markup, assigns)
+  end
+
+  def test_offset_continue_lookup_in_strict2
+    assigns = { 'items' => [1, 2, 3], 'continue' => { 'value' => 1 } }
+    markup = '{% for item in items offset: continue.value %}{{ item }}{% endfor %}'
+
+    assert_template_result('23', markup, assigns, error_mode: :strict2)
   end
 
   def test_pause_resume_limit
