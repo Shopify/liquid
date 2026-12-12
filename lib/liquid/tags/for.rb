@@ -112,7 +112,58 @@ module Liquid
     private
 
     def strict2_parse(markup)
-      strict_parse(markup)
+      p = @parse_context.new_parser(markup)
+      @variable_name = p.consume(:id)
+      raise SyntaxError, options[:locale].t("errors.syntax.for_invalid_in") unless p.id?("in")
+
+      collection_markup = nil
+      @collection_name = strict2_parse_expression(p) { |parsed_markup| collection_markup = parsed_markup }
+      @name = "#{@variable_name}-#{collection_markup}"
+      @reversed = p.id?("reversed")
+
+      while p.look(:comma) || p.look(:id)
+        p.consume?(:comma)
+        unless (attribute = p.id?("limit") || p.id?("offset"))
+          raise SyntaxError, options[:locale].t("errors.syntax.for_invalid_attribute")
+        end
+        p.consume(:colon)
+
+        if attribute == "offset" &&
+            !p.look(:dot, 1) &&
+            !p.look(:open_square, 1) &&
+            p.id?("continue")
+          @from = :continue
+          next
+        end
+
+        expression = strict2_parse_expression(p)
+        case attribute
+        when "limit"
+          @limit = expression
+        when "offset"
+          @from = expression
+        end
+      end
+
+      p.consume(:end_of_string)
+    end
+
+    def strict2_parse_expression(parser, &block)
+      if parser.look(:open_round)
+        parser.consume(:open_round)
+        start_markup = nil
+        start_obj = strict2_parse_expression(parser) { |parsed_markup| start_markup = parsed_markup }
+        parser.consume(:dotdot)
+        end_markup = nil
+        end_obj = strict2_parse_expression(parser) { |parsed_markup| end_markup = parsed_markup }
+        parser.consume(:close_round)
+
+        markup = "(#{start_markup}..#{end_markup})"
+        yield markup if block_given?
+        RangeLookup.from_expressions(start_obj, end_obj, start_markup, end_markup)
+      else
+        safe_parse_expression(parser, &block)
+      end
     end
 
     def collection_segment(context)
