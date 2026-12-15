@@ -176,20 +176,17 @@ class LexerUnitTest < Minitest::Test
   end
 
   # Like the StringScanner lexer, skip what the regexp `\s` matches. In single-byte encodings
-  # CRuby's `\s` matches a non-breaking space, but TruffleRuby's does not.
+  # CRuby's `\s` matches a non-breaking space. TruffleRuby's does in only some encodings.
   def test_non_breaking_space_follows_regexp_whitespace_in_single_byte_encodings
-    expected = [[:id, "a"], [:id, "b"], [:end_of_string]]
-    sources = [
-      String.new("a\xA0b", encoding: Encoding::ISO_8859_1),
-      String.new("a\xA0\xA0 b", encoding: Encoding::Windows_1252),
-      String.new("a\x9Ab", encoding: Encoding::KOI8_R),
-    ]
+    { Encoding::ISO_8859_1 => "\xA0", Encoding::Windows_1252 => "\xA0", Encoding::KOI8_R => "\x9A" }.each do |encoding, space|
+      space = String.new(space, encoding: encoding)
+      source = String.new("a#{space}#{space} b#{space}", encoding: encoding)
 
-    if String.new("\xA0", encoding: Encoding::ISO_8859_1).match?(/\s/)
-      sources.each { |source| assert_equal(expected, tokenize(source)) }
-      assert_equal([[:id, "a"], [:end_of_string]], tokenize(String.new("a\xA0", encoding: Encoding::ISO_8859_1)))
-    else
-      sources.each { |source| assert_raises(SyntaxError) { tokenize(source) } }
+      if space.match?(/\s/)
+        assert_equal([[:id, "a"], [:id, "b"], [:end_of_string]], tokenize(source), encoding.name)
+      else
+        assert_raises(SyntaxError, encoding.name) { tokenize(source) }
+      end
     end
   end
 
