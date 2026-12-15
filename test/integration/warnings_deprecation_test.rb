@@ -100,6 +100,38 @@ class WarningsDeprecationTest < Minitest::Test
     assert_equal(4, lines.size)
   end
 
+  def test_context_warnings_warns_and_returns_the_same_list
+    context = Context.new
+
+    line = __LINE__ + 1
+    lines = warnings_deprecation_lines { @warnings = context.warnings }
+
+    assert_equal(
+      ["[DEPRECATION] Context#warnings is deprecated. Use Context#errors instead. Called from #{__FILE__}:#{line}"],
+      lines.map { |l| l.sub(/:in .*\z/, '') },
+    )
+    assert_equal([], @warnings)
+    assert_same(@warnings, silence_deprecations { context.warnings })
+  end
+
+  def test_isolated_subcontext_shares_the_list_without_the_deprecation
+    context = Context.new
+
+    lines = warnings_deprecation_lines { @subcontext = context.new_isolated_subcontext }
+
+    assert_empty(lines)
+    assert_same(silence_deprecations { context.warnings }, silence_deprecations { @subcontext.warnings })
+  end
+
+  def test_render_tag_does_not_report_the_deprecation
+    environment = Environment.build(file_system: StubFileSystem.new('snippet' => 'in snippet'))
+    template = Template.parse("{% render 'snippet' %}", environment: environment)
+
+    lines = warnings_deprecation_lines { assert_equal('in snippet', template.render!) }
+
+    assert_empty(lines)
+  end
+
   private
 
   # Other deprecations, such as the one for the :warn error mode itself, are left out.
