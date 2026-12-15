@@ -118,6 +118,13 @@ namespace :benchmark do
         ruby file
       end
     end
+
+    task :tokenizer do
+      Dir["./performance/unit/tokenizer_benchmark.rb"].each do |file|
+        puts "🧪 Running #{file}"
+        ruby file
+      end
+    end
   end
 end
 
