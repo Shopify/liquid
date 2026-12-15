@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Add `Liquid::Deprecations.warn_on_every_call`, which makes each call to a deprecated API warn, not only the first call for each name [CP Clermont]
 * Restore text conversion for non-string results returned by custom tags [Rutika Bhasme]
 
 ## 5.14.1
