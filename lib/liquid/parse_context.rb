@@ -12,14 +12,19 @@ module Liquid
     private_constant :DEPRECATED_ERROR_MODES
 
     attr_accessor :locale, :line_number, :trim_whitespace, :depth
-    attr_reader :partial, :warnings, :error_mode, :environment
+    attr_reader :partial, :error_mode, :environment
+
+    # The syntax errors that the :warn error mode recovered from. Liquid's own code reads them
+    # here, so it reports no deprecation.
+    # @api private
+    attr_reader :syntax_warnings
 
     def initialize(options = Const::EMPTY_HASH)
       @environment = options.fetch(:environment, Environment.default)
       @template_options = options ? options.dup : {}
 
-      @locale   = @template_options[:locale] ||= I18n.new
-      @warnings = []
+      @locale          = @template_options[:locale] ||= I18n.new
+      @syntax_warnings = []
 
       # constructing new StringScanner in Lexer, Tokenizer, etc is expensive
       # This StringScanner will be shared by all of them
@@ -40,6 +45,12 @@ module Liquid
       if (deprecated_mode = DEPRECATED_ERROR_MODES[@error_mode])
         Deprecations.warn(deprecated_mode, "error_mode: :strict2")
       end
+    end
+
+    # A future major version has only the strict2 parser, which raises each syntax error.
+    def warnings
+      Deprecations.warn("ParseContext#warnings", "error_mode: :strict2")
+      @syntax_warnings
     end
 
     def [](option_key)

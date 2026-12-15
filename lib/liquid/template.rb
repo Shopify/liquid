@@ -16,7 +16,7 @@ module Liquid
   #
   class Template
     attr_accessor :root, :name
-    attr_reader :resource_limits, :warnings
+    attr_reader :resource_limits
 
     attr_reader :profiler
 
@@ -106,6 +106,12 @@ module Liquid
       tokenizer     = parse_context.new_tokenizer(source, start_line_number: @line_numbers && 1)
       @root         = Document.parse(tokenizer, parse_context)
       self
+    end
+
+    # A future major version has only the strict2 parser, which raises each syntax error.
+    def warnings
+      Deprecations.warn("Template#warnings", "error_mode: :strict2")
+      @warnings
     end
 
     def registers
@@ -225,7 +231,7 @@ module Liquid
         ParseContext.new(opts)
       end
 
-      @warnings = parse_context.warnings
+      @warnings = parse_context.syntax_warnings
       parse_context
     end
 
