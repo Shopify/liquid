@@ -175,13 +175,22 @@ class LexerUnitTest < Minitest::Test
     assert_equal("Liquid syntax error: Invalid byte sequence in UTF-16LE", error.message)
   end
 
-  def test_non_breaking_space_is_whitespace_in_single_byte_encodings
+  # Like the StringScanner lexer, skip what the regexp `\s` matches. In single-byte encodings
+  # CRuby's `\s` matches a non-breaking space, but TruffleRuby's does not.
+  def test_non_breaking_space_follows_regexp_whitespace_in_single_byte_encodings
     expected = [[:id, "a"], [:id, "b"], [:end_of_string]]
+    sources = [
+      String.new("a\xA0b", encoding: Encoding::ISO_8859_1),
+      String.new("a\xA0\xA0 b", encoding: Encoding::Windows_1252),
+      String.new("a\x9Ab", encoding: Encoding::KOI8_R),
+    ]
 
-    assert_equal(expected, tokenize(String.new("a\xA0b", encoding: Encoding::ISO_8859_1)))
-    assert_equal(expected, tokenize(String.new("a\xA0\xA0 b", encoding: Encoding::Windows_1252)))
-    assert_equal(expected, tokenize(String.new("a\x9Ab", encoding: Encoding::KOI8_R)))
-    assert_equal([[:id, "a"], [:end_of_string]], tokenize(String.new("a\xA0", encoding: Encoding::ISO_8859_1)))
+    if String.new("\xA0", encoding: Encoding::ISO_8859_1).match?(/\s/)
+      sources.each { |source| assert_equal(expected, tokenize(source)) }
+      assert_equal([[:id, "a"], [:end_of_string]], tokenize(String.new("a\xA0", encoding: Encoding::ISO_8859_1)))
+    else
+      sources.each { |source| assert_raises(SyntaxError) { tokenize(source) } }
+    end
   end
 
   def test_other_non_ascii_characters_are_unexpected_in_single_byte_encodings
