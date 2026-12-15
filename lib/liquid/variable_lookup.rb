@@ -6,18 +6,18 @@ module Liquid
 
     attr_reader :name, :lookups
 
-    def self.parse(markup, string_scanner = StringScanner.new(""), cache = nil)
-      new(markup, string_scanner, cache)
+    def self.parse(markup, _string_scanner = nil, cache = nil)
+      new(markup, nil, cache)
     end
 
-    def initialize(markup, string_scanner = StringScanner.new(""), cache = nil)
+    def initialize(markup, _string_scanner = nil, cache = nil)
       lookups = markup.scan(VariableParser)
 
       name = lookups.shift
       if name&.start_with?('[') && name&.end_with?(']')
         name = Expression.parse(
           name[1..-2],
-          string_scanner,
+          nil,
           cache,
         )
       end
@@ -31,7 +31,7 @@ module Liquid
         if lookup&.start_with?('[') && lookup&.end_with?(']')
           lookups[i] = Expression.parse(
             lookup[1..-2],
-            string_scanner,
+            nil,
             cache,
           )
         elsif COMMAND_METHODS.include?(lookup)

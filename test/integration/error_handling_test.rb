@@ -265,12 +265,20 @@ class ErrorHandlingTest < Minitest::Test
   end
 
   def test_bug_compatible_silencing_of_errors_in_blank_nodes
-    with_error_modes(:lax, :strict) do
+    with_error_modes(:lax, :strict, :strict2) do
       output = Liquid::Template.parse("{% assign x = 0 %}{% if 1 < '2' %}not blank{% assign x = 3 %}{% endif %}{{ x }}").render
       assert_equal("Liquid error: comparison of Integer with String failed0", output)
 
       output = Liquid::Template.parse("{% assign x = 0 %}{% if 1 < '2' %}{% assign x = 3 %}{% endif %}{{ x }}").render
       assert_equal("0", output)
+    end
+  end
+
+  def test_errors_in_blank_nodes_still_raise_with_render_bang
+    with_error_modes(:lax, :strict, :strict2) do
+      template = Liquid::Template.parse("a{% assign x = 'b' | upcase: 1 %}c")
+      assert_equal("ac", template.render)
+      assert_raises(Liquid::ArgumentError) { template.render! }
     end
   end
 
