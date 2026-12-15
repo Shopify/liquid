@@ -170,6 +170,30 @@ class LexerUnitTest < Minitest::Test
     assert_raises(Encoding::CompatibilityError) { tokenize("a".encode(Encoding::UTF_16LE)) }
   end
 
+  def test_error_with_invalid_bytes_in_an_ascii_incompatible_encoding
+    error = assert_raises(SyntaxError) { tokenize(String.new("\xFF\xD8", encoding: Encoding::UTF_16LE)) }
+    assert_equal("Liquid syntax error: Invalid byte sequence in UTF-16LE", error.message)
+  end
+
+  def test_non_breaking_space_is_whitespace_in_single_byte_encodings
+    expected = [[:id, "a"], [:id, "b"], [:end_of_string]]
+
+    assert_equal(expected, tokenize(String.new("a\xA0b", encoding: Encoding::ISO_8859_1)))
+    assert_equal(expected, tokenize(String.new("a\xA0\xA0 b", encoding: Encoding::Windows_1252)))
+    assert_equal(expected, tokenize(String.new("a\x9Ab", encoding: Encoding::KOI8_R)))
+    assert_equal([[:id, "a"], [:end_of_string]], tokenize(String.new("a\xA0", encoding: Encoding::ISO_8859_1)))
+  end
+
+  def test_other_non_ascii_characters_are_unexpected_in_single_byte_encodings
+    error = assert_raises(SyntaxError) { tokenize(String.new("a\xE9", encoding: Encoding::ISO_8859_1)) }
+    assert_equal("Liquid syntax error: Unexpected character \xE9".b, error.message.b)
+  end
+
+  def test_non_breaking_space_is_not_whitespace_in_utf8
+    error = assert_raises(SyntaxError) { tokenize("a\u00A0b") }
+    assert_equal("Liquid syntax error: Unexpected character \u00A0", error.message)
+  end
+
   def test_tokens_keep_the_source_encoding
     tokens = tokenize("a 'b'".b)
 

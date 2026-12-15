@@ -121,6 +121,11 @@ module Liquid
     DOUBLE_QUOTE = '"'
     SINGLE_QUOTE_ORD = SINGLE_QUOTE.ord
 
+    # In these encodings `\s` matches only ASCII whitespace, which WHITESPACE_TABLE covers.
+    # In others, such as ISO-8859-1, it also matches a non-ASCII space.
+    BYTE_WHITESPACE_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze
+    NON_WHITESPACE = /\S/
+
     # rubocop:disable Metrics/BlockNesting
     class << self
       # `input` is a String, or a scanner that responds to `string` and `pos`
@@ -146,6 +151,7 @@ module Liquid
         if pos < eos
           check_encoding(source)
         end
+        regexp_whitespace = !BYTE_WHITESPACE_ENCODINGS.include?(source.encoding)
 
         while pos < eos
           byte = source.getbyte(pos)
@@ -155,6 +161,11 @@ module Liquid
           end
 
           break unless byte
+
+          if byte >= 0x80 && regexp_whitespace && (non_space = source.byteindex(NON_WHITESPACE, pos)) != pos
+            pos = non_space || eos
+            next
+          end
 
           start_pos = pos
 
@@ -242,10 +253,11 @@ module Liquid
       # The StringScanner-based lexer raised these errors from its first regular
       # expression match. Raise them at the same point.
       def check_encoding(source)
+        # A match checks for invalid bytes first, so check them first too.
+        raise SyntaxError, "Invalid byte sequence in #{source.encoding}" unless source.valid_encoding?
+
         # A match raises Encoding::CompatibilityError for an ASCII-incompatible source.
         WHITESPACE_OR_NOTHING.match?(source) unless source.encoding.ascii_compatible?
-
-        raise SyntaxError, "Invalid byte sequence in #{source.encoding}" unless source.valid_encoding?
       end
 
       # Matches IDENTIFIER (/[a-zA-Z_][\w-]*\??/) from its first byte.
