@@ -48,7 +48,7 @@ def check(adapter)
     proposed: proposed,
     skipped: ->(spec) { runnable_variants(spec, config).empty? },
     renders: ->(spec) { runnable_variants(spec, config).filter_map { |variant| render_error(variant) }.first },
-    compiles: ->(spec) { compile_error_of_all(runnable_variants(spec, config)) },
+    compiles: ->(spec) { DeprecatedSpecs.compile_result(runnable_variants(spec, config).map { |variant| compile_error(variant) }) },
   )
 
   if problems.empty?
@@ -93,13 +93,6 @@ def render_error(spec)
   nil
 rescue StandardError => e
   "#{e.class}: #{e.message.lines.first&.strip}"
-end
-
-# The first result that is not a parse error, when a parse mode compiles the
-# template or fails with another error; otherwise the last parse error.
-def compile_error_of_all(variants)
-  errors = variants.map { |variant| compile_error(variant) }
-  errors.find { |error| !error.class.name.to_s.include?('SyntaxError') } || errors.last
 end
 
 # nil when the spec's template compiles on the adapter, as liquid-spec

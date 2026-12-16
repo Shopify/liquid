@@ -154,6 +154,31 @@ class DeprecatedSpecsTest < Minitest::Test
     end
   end
 
+  # A spec that declares strict and lax runs twice. When strict parses the
+  # template and lax still raises a parse error, the template now parses.
+  def test_compile_result_reports_a_run_that_parses_before_a_later_parse_error
+    assert_nil(DeprecatedSpecs.compile_result([nil, Liquid::SyntaxError.new('lax')]))
+  end
+
+  def test_compile_result_reports_a_run_that_raises_another_error
+    error = ::ArgumentError.new('boom')
+
+    assert_same(error, DeprecatedSpecs.compile_result([Liquid::SyntaxError.new('strict'), error]))
+  end
+
+  def test_compile_result_keeps_a_parse_error_when_every_run_raises_one
+    last = Liquid::SyntaxError.new('lax')
+
+    assert_same(last, DeprecatedSpecs.compile_result([Liquid::SyntaxError.new('strict'), last]))
+  end
+
+  def test_reworded_spec_that_parses_in_one_of_two_runs_is_rejected
+    compiles = ->(_) { DeprecatedSpecs.compile_result([nil, Liquid::SyntaxError.new('lax')]) }
+    problems = problems_for(parse_error_spec('a'), kind: :reworded, compiles: compiles)
+
+    assert_includes(problems.first, "a (spec/reworded/#{SOURCE}): the template now parses.")
+  end
+
   def test_reworded_skipped_spec_is_rejected
     problems = problems_for(parse_error_spec('a'), kind: :reworded, skipped: ->(_) { true })
 

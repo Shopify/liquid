@@ -79,6 +79,16 @@ module DeprecatedSpecs
     entries
   end
 
+  # One result for a spec that liquid-spec compiles once in each of several
+  # parse modes. Each result is nil when that run compiled the template, or the
+  # exception it raised. The first run that compiled or raised another error
+  # than a parse error decides; otherwise every run raised a parse error, and
+  # the last one stands for them.
+  def compile_result(results)
+    deciding = results.index { |result| !parse_error?(result) }
+    deciding ? results[deciding] : results.last
+  end
+
   # Checks each entry against the pinned corpus and the adapter.
   #
   # corpus:   every spec of the pinned liquid-spec's SUITES
@@ -132,6 +142,12 @@ module DeprecatedSpecs
     []
   end
 
+  # liquid-spec counts an error as a parse error when its class name contains
+  # SyntaxError.
+  def parse_error?(error)
+    !error.nil? && error.class.name.to_s.include?('SyntaxError')
+  end
+
   def expects_only_a_parse_error?(spec)
     spec.expected.nil? && spec.expected_pattern.nil? && spec.errors.transform_keys(&:to_s).keys == ['parse_error']
   end
@@ -163,7 +179,7 @@ module DeprecatedSpecs
     error = compiles.call(spec)
     if error.nil?
       "#{where}: the template now parses. A spec whose template now renders belongs in spec/deprecated/."
-    elsif !error.class.name.to_s.include?('SyntaxError')
+    elsif !parse_error?(error)
       "#{where}: the template now fails with #{error.class}, which is not a parse error. " \
         'Only a parse error may change its message.'
     end
