@@ -11,6 +11,16 @@ module Liquid
     }.freeze
     private_constant :DEPRECATED_ERROR_MODES
 
+    # strict2 rejects bare brackets. This parser does so without the public reject_bare_brackets:
+    # option, which is deprecated.
+    class BareBracketRejectingParser < Parser
+      def initialize(input)
+        super
+        @reject_bare_brackets = true
+      end
+    end
+    private_constant :BareBracketRejectingParser
+
     attr_accessor :locale, :line_number, :trim_whitespace, :depth
     attr_reader :partial, :error_mode, :environment
 
@@ -63,7 +73,11 @@ module Liquid
 
     def new_parser(input)
       @string_scanner.string = input
-      Parser.new(@string_scanner, reject_bare_brackets: @error_mode == :strict2 || @error_mode == :rigid)
+      if @error_mode == :strict2 || @error_mode == :rigid
+        BareBracketRejectingParser.new(@string_scanner)
+      else
+        Parser.new(@string_scanner)
+      end
     end
 
     def new_tokenizer(source, start_line_number: nil, for_liquid_tag: false)

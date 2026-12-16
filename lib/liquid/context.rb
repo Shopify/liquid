@@ -14,6 +14,9 @@ module Liquid
   #
   #   context['bob']  #=> nil  class Context
   class Context
+    SPACE_BYTE = " ".ord
+    private_constant :SPACE_BYTE
+
     attr_reader :scopes, :errors, :registers, :environments, :resource_limits, :static_registers, :static_environments
     attr_accessor :exception_renderer, :template_name, :partial, :global_filter, :strict_variables, :strict_filters, :environment
 
@@ -178,6 +181,12 @@ module Liquid
     # Example:
     #   products == empty #=> products.empty?
     def [](expression)
+      # A future major version reads the key as one expression, where a leading bracket starts no
+      # variable lookup. Called here, not in a helper, so the warning names the code that calls #[].
+      if bare_bracket_key?(expression)
+        Deprecations.warn("Liquid::Context#[] with a key that starts with [", "#{Expression::SELF}['key']")
+      end
+
       evaluate(Expression.parse(expression))
     end
 
@@ -280,6 +289,18 @@ module Liquid
         end
       end
       nil
+    end
+
+    # Expression.parse strips the key, so leading whitespace still leaves a bare bracket. Only a key
+    # that starts with whitespace or a control byte pays for the strip.
+    def bare_bracket_key?(expression)
+      return false unless expression.is_a?(String)
+      return true if expression.start_with?("[")
+
+      first_byte = expression.getbyte(0)
+      return false unless first_byte && first_byte <= SPACE_BYTE
+
+      expression.lstrip.start_with?("[")
     end
 
     def check_overflow

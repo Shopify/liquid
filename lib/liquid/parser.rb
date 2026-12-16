@@ -2,7 +2,13 @@
 
 module Liquid
   class Parser
-    def initialize(input, reject_bare_brackets: false)
+    def initialize(input, reject_bare_brackets: nil)
+      # A future major version rejects bare brackets in every parse, so the option goes away.
+      # Called here, not in a helper, so the warning names the code that builds the Parser.
+      unless reject_bare_brackets.nil?
+        Deprecations.warn("Liquid::Parser.new(reject_bare_brackets:)", "#{Expression::SELF}['key']")
+      end
+
       ss = input.is_a?(StringScanner) ? input : StringScanner.new(input)
       @tokens = Lexer.tokenize(ss)
       @p      = 0 # pointer to current location
