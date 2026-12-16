@@ -6,6 +6,7 @@
 * Deprecate parsing in the `:lax`, `:strict` and `:warn` error modes, the `:lax` default included. A parse in one of them warns through `Liquid::Deprecations`; use `:strict2` [CP Clermont]
 * Deprecate `Template#warnings` and `ParseContext#warnings`. Each still returns the syntax errors that the `:warn` error mode recovered from, and warns through `Liquid::Deprecations`; use `:strict2`, which raises them [CP Clermont]
 * Deprecate `Context#warnings`, which Liquid never fills. It still returns its list and warns through `Liquid::Deprecations`; use `Context#errors` [CP Clermont]
+* Deprecate the `reject_bare_brackets:` option of `Liquid::Parser.new`, and `Liquid::Context#[]` keys that start with `[`, such as `context['["key"]']`. Both warn through `Liquid::Deprecations` and return what they did before; use `self['key']` [CP Clermont]
 
 ## 5.14.1
 
