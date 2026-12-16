@@ -111,7 +111,7 @@ module Liquid
 
     private
 
-    def strict2_parse(markup)
+    def parse_markup(markup)
       strict_parse(markup)
     end
 

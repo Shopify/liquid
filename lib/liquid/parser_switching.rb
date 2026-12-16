@@ -2,6 +2,30 @@
 
 module Liquid
   module ParserSwitching
+    @strict2_parse_overrides = {}
+
+    class << self
+      # True when the class defines strict2_parse below its parse_markup, or defines no
+      # parse_markup at all. Such a class still parses with its strict2_parse.
+      def strict2_parse_overrides_parse_markup?(klass)
+        override = @strict2_parse_overrides[klass]
+        return override unless override.nil?
+
+        @strict2_parse_overrides[klass] = compute_strict2_parse_override(klass)
+      end
+
+      private
+
+      def compute_strict2_parse_override(klass)
+        strict2_parse_owner = klass.instance_method(:strict2_parse).owner
+        return false if strict2_parse_owner == ParserSwitching
+        return true unless klass.method_defined?(:parse_markup) || klass.private_method_defined?(:parse_markup)
+
+        ancestors = klass.ancestors
+        ancestors.index(strict2_parse_owner) < ancestors.index(klass.instance_method(:parse_markup).owner)
+      end
+    end
+
     # Do not use this.
     #
     # It's basically doing the same thing the {#parse_with_selected_parser},
@@ -55,8 +79,19 @@ module Liquid
       Deprecations.warn(':rigid', ':strict2')
     end
 
+    # Deprecated: define parse_markup instead. A tag that overrides this method and calls super
+    # still reaches its parent's parse_markup.
+    def strict2_parse(markup)
+      parse_markup(markup)
+    end
+
     def strict2_parse_with_error_context(markup)
-      strict2_parse(markup)
+      if ParserSwitching.strict2_parse_overrides_parse_markup?(self.class)
+        Deprecations.warn("#{self.class}#strict2_parse", "#{self.class}#parse_markup")
+        strict2_parse(markup)
+      else
+        parse_markup(markup)
+      end
     rescue SyntaxError => e
       e.line_number    = line_number
       e.markup_context = markup_context(markup)
