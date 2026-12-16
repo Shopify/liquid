@@ -27,7 +27,7 @@ module Liquid
   # @liquid_syntax_keyword filename The name of the snippet to render, without the `.liquid` extension.
   class Render < Tag
     FOR = 'for'
-    SYNTAX = /(#{QuotedString}+)(\s+(with|#{FOR})\s+(#{QuotedFragment}+))?(\s+(?:as)\s+(#{VariableSegment}+))?/o
+    SYNTAX = /(#{Regexes::QuotedString}+)(\s+(with|#{FOR})\s+(#{Regexes::QuotedFragment}+))?(\s+(?:as)\s+(#{Regexes::VariableSegment}+))?/o
 
     disable_tags "include"
 
@@ -128,7 +128,7 @@ module Liquid
       @is_for_loop = (with_or_for == FOR)
 
       @attributes = {}
-      markup.scan(TagAttributes) do |key, value|
+      markup.scan(Regexes::TagAttributes) do |key, value|
         @attributes[key] = parse_expression(value)
       end
     end

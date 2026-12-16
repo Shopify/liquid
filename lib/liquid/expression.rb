@@ -18,16 +18,24 @@ module Liquid
       '-' => VariableLookup.parse("-").freeze,
     }.freeze
 
-    DOT = ".".ord
-    ZERO = "0".ord
-    NINE = "9".ord
-    DASH = "-".ord
+    DOT_BYTE = ".".ord
+    ZERO_BYTE = "0".ord
+    NINE_BYTE = "9".ord
+    DASH_BYTE = "-".ord
 
     # Use an atomic group (?>...) to avoid pathological backtracing from
     # malicious input as described in https://github.com/Shopify/liquid/issues/1357
-    RANGES_REGEX = /\A\(\s*(?>(\S+)\s*\.\.)\s*(\S+)\s*\)\z/
+    RANGES_SYNTAX = /\A\(\s*(?>(\S+)\s*\.\.)\s*(\S+)\s*\)\z/
     INTEGER_REGEX = /\A(-?\d+)\z/
     FLOAT_REGEX = /\A(-?\d+)\.\d+\z/
+
+    extend Deprecations::Constants
+    private_constant :DOT_BYTE, :ZERO_BYTE, :NINE_BYTE, :DASH_BYTE, :RANGES_SYNTAX
+    deprecate_constants({ RANGES_REGEX: RANGES_SYNTAX }, alternative: REGEX_CONSTANT_ALTERNATIVE)
+    deprecate_constants(
+      { DOT: DOT_BYTE, ZERO: ZERO_BYTE, NINE: NINE_BYTE, DASH: DASH_BYTE },
+      alternative: "Liquid::Parser or a constant of your own",
+    )
 
     class << self
       def safe_parse(parser, _ss = nil, cache = nil)
@@ -57,7 +65,7 @@ module Liquid
       end
 
       def inner_parse(markup, cache)
-        if markup.start_with?("(") && markup.end_with?(")") && markup =~ RANGES_REGEX
+        if markup.start_with?("(") && markup.end_with?(")") && markup =~ RANGES_SYNTAX
           return RangeLookup.parse(
             Regexp.last_match(1),
             Regexp.last_match(2),
@@ -85,13 +93,13 @@ module Liquid
         # the first byte must be a digit or  a dash
         byte = markup.getbyte(0)
 
-        return false if byte != DASH && (byte < ZERO || byte > NINE)
+        return false if byte != DASH_BYTE && (byte < ZERO_BYTE || byte > NINE_BYTE)
 
-        if byte == DASH
+        if byte == DASH_BYTE
           peek_byte = markup.getbyte(1)
 
           # if it starts with a dash, the next byte must be a digit
-          return false if peek_byte.nil? || !(peek_byte >= ZERO && peek_byte <= NINE)
+          return false if peek_byte.nil? || !(peek_byte >= ZERO_BYTE && peek_byte <= NINE_BYTE)
         end
 
         # The markup could be a float with multiple dots
@@ -101,12 +109,12 @@ module Liquid
 
         while (byte = markup.getbyte(pos))
           pos += 1
-          return false if byte != DOT && (byte < ZERO || byte > NINE)
+          return false if byte != DOT_BYTE && (byte < ZERO_BYTE || byte > NINE_BYTE)
 
           # we found our number and now we are just scanning the rest of the string
           next if num_end_pos
 
-          if byte == DOT
+          if byte == DOT_BYTE
             if first_dot_pos.nil?
               first_dot_pos = pos
             else

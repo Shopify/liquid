@@ -25,7 +25,7 @@ module Liquid
   # @liquid_optional_param range [untyped] A custom numeric range to iterate over.
   # @liquid_optional_param reversed [untyped] Iterate in reverse order.
   class For < Block
-    Syntax = /\A(#{VariableSegment}+)\s+in\s+(#{QuotedFragment}+)\s*(reversed)?/o
+    Syntax = /\A(#{Regexes::VariableSegment}+)\s+in\s+(#{Regexes::QuotedFragment}+)\s*(reversed)?/o
 
     attr_reader :collection_name, :variable_name, :limit, :from
 
@@ -79,7 +79,7 @@ module Liquid
         @reversed        = !!Regexp.last_match(3)
         @name            = "#{@variable_name}-#{collection_name}"
         @collection_name = parse_expression(collection_name)
-        markup.scan(TagAttributes) do |key, value|
+        markup.scan(Regexes::TagAttributes) do |key, value|
           set_attribute(key, value)
         end
       else

@@ -21,7 +21,7 @@ module Liquid
     prepend Tag::Disableable
 
     FOR = 'for'
-    SYNTAX = /(#{QuotedFragment}+)(\s+(with|#{FOR})\s+(#{QuotedFragment}+))?(\s+(?:as)\s+(#{VariableSegment}+))?/o
+    SYNTAX = /(#{Regexes::QuotedFragment}+)(\s+(with|#{FOR})\s+(#{Regexes::QuotedFragment}+))?(\s+(?:as)\s+(#{Regexes::VariableSegment}+))?/o
     Syntax = SYNTAX
 
     attr_reader :template_name_expr, :variable_name_expr, :attributes
@@ -127,7 +127,7 @@ module Liquid
         @is_for_loop        = (with_or_for == FOR)
         @attributes         = {}
 
-        markup.scan(TagAttributes) do |key, value|
+        markup.scan(Regexes::TagAttributes) do |key, value|
           @attributes[key] = parse_expression(value)
         end
 

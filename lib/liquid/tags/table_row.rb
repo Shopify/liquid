@@ -24,7 +24,7 @@ module Liquid
   # @liquid_optional_param offset: [number] The 1-based index to start iterating at.
   # @liquid_optional_param range [untyped] A custom numeric range to iterate over.
   class TableRow < Block
-    Syntax = /(\w+)\s+in\s+(#{QuotedFragment}+)/o
+    Syntax = /(\w+)\s+in\s+(#{Regexes::QuotedFragment}+)/o
     ALLOWED_ATTRIBUTES = ['cols', 'limit', 'offset', 'range'].freeze
 
     attr_reader :variable_name, :collection_name, :attributes
@@ -71,7 +71,7 @@ module Liquid
         @variable_name   = Regexp.last_match(1)
         @collection_name = parse_expression(Regexp.last_match(2))
         @attributes      = {}
-        markup.scan(TagAttributes) do |key, value|
+        markup.scan(Regexes::TagAttributes) do |key, value|
           @attributes[key] = parse_expression(value)
         end
       else

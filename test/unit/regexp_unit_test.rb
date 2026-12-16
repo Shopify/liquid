@@ -6,6 +6,16 @@ require 'timeout'
 class RegexpUnitTest < Minitest::Test
   include Liquid
 
+  # These constants are deprecated, and each read warns. The deprecation has its own tests.
+  def setup
+    @stderr = $stderr
+    $stderr = StringIO.new
+  end
+
+  def teardown
+    $stderr = @stderr
+  end
+
   def test_empty
     assert_equal([], ''.scan(QuotedFragment))
   end
