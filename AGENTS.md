@@ -37,7 +37,7 @@ holds.
 A tag never parses its markup with a regex. The lexer turns markup into tokens, and `Parser`
 reads them. Regex parsing accepts input it should reject and breaks on input it should accept.
 
-- New parsing code goes in a tag's `strict2_parse`. It reads the markup with
+- New parsing code goes in a tag's `parse_markup`. It reads the markup with
   `@parse_context.new_parser(markup)` and the `Parser` calls (`consume`, `consume?`, `id?`,
   `look`, `expression`), and turns expressions into objects with `safe_parse_expression`, as
   `cycle` does. Do not split, scan or match the markup with a regex or with string methods.

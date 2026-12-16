@@ -43,7 +43,7 @@ module Liquid
       lax_parse(markup)
     end
 
-    def strict2_parse(markup)
+    def parse_markup(markup)
       p = @parse_context.new_parser(markup.strip)
       @to = p.consume(:id)
       p.consume(:end_of_string)

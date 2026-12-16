@@ -78,7 +78,7 @@ module Liquid
       p.consume(:end_of_string)
     end
 
-    def strict2_parse(markup)
+    def parse_markup(markup)
       @filters = []
       p = @parse_context.new_parser(markup)
 
