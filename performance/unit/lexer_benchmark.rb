@@ -29,13 +29,15 @@ EXPRESSIONS = [
   "foo | default: -1",
 ]
 
+parse_context = Liquid::ParseContext.new
+
 Benchmark.ips do |x|
   x.config(time: 10, warmup: 5)
 
-  x.report("Liquid::Lexer#tokenize") do
+  # Tags lex their markup through ParseContext#new_parser.
+  x.report("Liquid::ParseContext#new_parser") do
     EXPRESSIONS.each do |expr|
-      l = Liquid::Lexer.new(expr)
-      l.tokenize
+      parse_context.new_parser(expr)
     end
   end
 
