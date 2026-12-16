@@ -27,44 +27,57 @@ require "liquid/deprecations"
 module Liquid
   extend Deprecations::Constants
 
-  FilterSeparator             = /\|/
-  ArgumentSeparator           = ','
-  FilterArgumentSeparator     = ':'
-  VariableAttributeSeparator  = '.'
   WhitespaceControl           = '-'
   TagStart                    = /\{\%/
   TagEnd                      = /\%\}/
   TagName                     = /#|\w+/
   VariableSignature           = /\(?[\w\-\.\[\]]\)?/
-  VariableSegment             = /[\w\-]/
   VariableStart               = /\{\{/
   VariableEnd                 = /\}\}/
-  VariableIncompleteEnd       = /\}\}?/
-  QuotedString                = /"[^"]*"|'[^']*'/
-  QuotedFragment              = /#{QuotedString}|(?:[^\s,\|'"]|#{QuotedString})+/o
-  TagAttributes               = /(\w[\w-]*)\s*\:\s*(#{QuotedFragment})/o
-  AnyStartingTag              = /#{TagStart}|#{VariableStart}/o
-  PartialTemplateParser       = /#{TagStart}.*?#{TagEnd}|#{VariableStart}.*?#{VariableIncompleteEnd}/om
-  TemplateParser              = /(#{PartialTemplateParser}|#{AnyStartingTag})/om
-  VariableParser              = /\[(?>[^\[\]]+|\g<0>)*\]|#{VariableSegment}+\??/o
+
+  # The regexes of the lax parser and of the tags' lax syntax. Their public names are deprecated.
+  module Regexes
+    FilterSeparator             = /\|/
+    ArgumentSeparator           = ','
+    FilterArgumentSeparator     = ':'
+    VariableAttributeSeparator  = '.'
+    VariableSegment             = /[\w\-]/
+    VariableIncompleteEnd       = /\}\}?/
+    QuotedString                = /"[^"]*"|'[^']*'/
+    QuotedFragment              = /#{QuotedString}|(?:[^\s,\|'"]|#{QuotedString})+/o
+    TagAttributes               = /(\w[\w-]*)\s*\:\s*(#{QuotedFragment})/o
+    AnyStartingTag              = /#{TagStart}|#{VariableStart}/o
+    PartialTemplateParser       = /#{TagStart}.*?#{TagEnd}|#{VariableStart}.*?#{VariableIncompleteEnd}/om
+    TemplateParser              = /(#{PartialTemplateParser}|#{AnyStartingTag})/om
+    VariableParser              = /\[(?>[^\[\]]+|\g<0>)*\]|#{VariableSegment}+\??/o
+
+    FilterMarkupRegex           = /#{FilterSeparator}\s*(.*)/om
+    FilterParser                = /(?:\s+|#{QuotedFragment}|#{ArgumentSeparator})+/o
+    FilterArgsRegex             = /(?:#{FilterArgumentSeparator}|#{ArgumentSeparator})\s*((?:\w+\s*\:\s*)?#{QuotedFragment})/o
+    JustTagAttributes           = /\A#{TagAttributes}\z/o
+    MarkupWithQuotedFragment    = /(#{QuotedFragment})(.*)/om
+  end
+  private_constant :Regexes
 
   REGEX_CONSTANT_ALTERNATIVE = "Liquid::Parser or a regex of your own"
   private_constant :REGEX_CONSTANT_ALTERNATIVE
 
   deprecate_constants(
-    :FilterSeparator,
-    :ArgumentSeparator,
-    :FilterArgumentSeparator,
-    :VariableAttributeSeparator,
-    :VariableSegment,
-    :VariableIncompleteEnd,
-    :QuotedString,
-    :QuotedFragment,
-    :TagAttributes,
-    :AnyStartingTag,
-    :PartialTemplateParser,
-    :TemplateParser,
-    :VariableParser,
+    [
+      :FilterSeparator,
+      :ArgumentSeparator,
+      :FilterArgumentSeparator,
+      :VariableAttributeSeparator,
+      :VariableSegment,
+      :VariableIncompleteEnd,
+      :QuotedString,
+      :QuotedFragment,
+      :TagAttributes,
+      :AnyStartingTag,
+      :PartialTemplateParser,
+      :TemplateParser,
+      :VariableParser,
+    ].to_h { |name| [name, Regexes.const_get(name)] },
     alternative: REGEX_CONSTANT_ALTERNATIVE,
   )
 

@@ -24,14 +24,14 @@ module Liquid
       end
     end
 
-    # Deprecates constants that Liquid itself still reads. Each one becomes private: Liquid's own
-    # code reads it by its bare name and warns nothing, and a read by its full name, such as
-    # `Liquid::QuotedFragment`, warns and returns the same value.
+    # Keeps deprecated constants readable by their old names. Liquid's own code reads private
+    # copies, so it warns nothing. A read of an old name, such as `Liquid::QuotedFragment`, finds no
+    # constant, so Ruby calls `const_missing`, which warns and returns the copy.
     module Constants
-      def deprecate_constants(*names, alternative:)
-        private_constant(*names)
+      # `values` maps each old name to the value it keeps.
+      def deprecate_constants(values, alternative:)
         @deprecated_constants ||= {}
-        names.each { |name| @deprecated_constants[name] = alternative }
+        values.each { |name, value| @deprecated_constants[name] = [value, alternative] }
       end
 
       def const_missing(name)
@@ -40,8 +40,15 @@ module Liquid
         end
         return super unless owner
 
-        Deprecations.warn("#{owner}::#{name}", owner.instance_variable_get(:@deprecated_constants)[name])
-        owner.const_get(name)
+        value, alternative = owner.instance_variable_get(:@deprecated_constants)[name]
+        Deprecations.warn("#{owner}::#{name}", alternative)
+        value
+      end
+
+      # Code that includes the module reads the old names without a prefix, as before.
+      def included(base)
+        super
+        base.extend(Constants)
       end
     end
   end

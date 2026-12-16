@@ -2,6 +2,14 @@
 
 require 'test_helper'
 
+class LiquidIncluder
+  include Liquid
+
+  def self.read
+    QuotedFragment
+  end
+end
+
 class RegexConstantsDeprecationTest < Minitest::Test
   REGEX_ALTERNATIVE = "Liquid::Parser or a regex of your own"
   CONSTANT_ALTERNATIVE = "Liquid::Parser or a constant of your own"
@@ -30,6 +38,33 @@ class RegexConstantsDeprecationTest < Minitest::Test
     "Liquid::Expression::ZERO" => CONSTANT_ALTERNATIVE,
     "Liquid::Expression::NINE" => CONSTANT_ALTERNATIVE,
     "Liquid::Expression::DASH" => CONSTANT_ALTERNATIVE,
+  }.freeze
+
+  # Each constant's value in Liquid 5.14, as `inspect` prints it.
+  VALUES = {
+    "Liquid::FilterSeparator" => "/\\|/",
+    "Liquid::ArgumentSeparator" => "\",\"",
+    "Liquid::FilterArgumentSeparator" => "\":\"",
+    "Liquid::VariableAttributeSeparator" => "\".\"",
+    "Liquid::VariableSegment" => "/[\\w\\-]/",
+    "Liquid::VariableIncompleteEnd" => "/\\}\\}?/",
+    "Liquid::QuotedString" => "/\"[^\"]*\"|'[^']*'/",
+    "Liquid::QuotedFragment" => "/(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+/",
+    "Liquid::TagAttributes" => "/(\\w[\\w-]*)\\s*\\:\\s*((?-mix:(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+))/",
+    "Liquid::AnyStartingTag" => "/(?-mix:\\{\\%)|(?-mix:\\{\\{)/",
+    "Liquid::PartialTemplateParser" => "/(?-mix:\\{\\%).*?(?-mix:\\%\\})|(?-mix:\\{\\{).*?(?-mix:\\}\\}?)/m",
+    "Liquid::TemplateParser" => "/((?m-ix:(?-mix:\\{\\%).*?(?-mix:\\%\\})|(?-mix:\\{\\{).*?(?-mix:\\}\\}?))|(?-mix:(?-mix:\\{\\%)|(?-mix:\\{\\{)))/m",
+    "Liquid::VariableParser" => "/\\[(?>[^\\[\\]]+|\\g<0>)*\\]|(?-mix:[\\w\\-])+\\??/",
+    "Liquid::Variable::FilterMarkupRegex" => "/(?-mix:\\|)\\s*(.*)/m",
+    "Liquid::Variable::FilterParser" => "/(?:\\s+|(?-mix:(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+)|,)+/",
+    "Liquid::Variable::FilterArgsRegex" => "/(?::|,)\\s*((?:\\w+\\s*\\:\\s*)?(?-mix:(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+))/",
+    "Liquid::Variable::JustTagAttributes" => "/\\A(?-mix:(\\w[\\w-]*)\\s*\\:\\s*((?-mix:(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+)))\\z/",
+    "Liquid::Variable::MarkupWithQuotedFragment" => "/((?-mix:(?-mix:\"[^\"]*\"|'[^']*')|(?:[^\\s,\\|'\"]|(?-mix:\"[^\"]*\"|'[^']*'))+))(.*)/m",
+    "Liquid::Expression::RANGES_REGEX" => "/\\A\\(\\s*(?>(\\S+)\\s*\\.\\.)\\s*(\\S+)\\s*\\)\\z/",
+    "Liquid::Expression::DOT" => "46",
+    "Liquid::Expression::ZERO" => "48",
+    "Liquid::Expression::NINE" => "57",
+    "Liquid::Expression::DASH" => "45",
   }.freeze
 
   TEMPLATES = [
@@ -72,15 +107,13 @@ class RegexConstantsDeprecationTest < Minitest::Test
     end
   end
 
-  def test_reading_each_constant_returns_the_value_liquid_uses
-    DEPRECATED_CONSTANTS.each_key do |name|
-      owner_name, _, constant = name.rpartition("::")
-      owner = Object.const_get(owner_name)
-
+  def test_reading_each_constant_returns_its_value
+    VALUES.each do |name, inspected|
       value = nil
       capture_io { value = read_constant(name) }
 
-      assert_same(owner.const_get(constant), value, name)
+      assert_equal(inspected, value.inspect, name)
+      assert_predicate(value, :frozen?, name) if value.is_a?(String)
     end
   end
 
@@ -100,6 +133,20 @@ class RegexConstantsDeprecationTest < Minitest::Test
 
     assert_equal(1, lines.size)
     assert_match(/ Called from #{Regexp.escape(__FILE__)}:#{line}:/, lines.first)
+  end
+
+  def test_const_get_warns
+    lines = deprecation_lines { Liquid.const_get(:QuotedFragment) }
+
+    assert_equal(["[DEPRECATION] Liquid::QuotedFragment is deprecated. Use #{REGEX_ALTERNATIVE} instead."], lines)
+  end
+
+  def test_bare_read_after_including_liquid_warns
+    value = nil
+    lines = deprecation_lines { value = LiquidIncluder.read }
+
+    assert_equal(VALUES["Liquid::QuotedFragment"], value.inspect)
+    assert_equal(["[DEPRECATION] Liquid::QuotedFragment is deprecated. Use #{REGEX_ALTERNATIVE} instead."], lines)
   end
 
   def test_reading_through_a_subclass_warns_with_the_owner

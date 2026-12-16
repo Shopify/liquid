@@ -12,19 +12,9 @@ module Liquid
   #   {{ user | link }}
   #
   class Variable
-    FilterMarkupRegex        = /#{FilterSeparator}\s*(.*)/om
-    FilterParser             = /(?:\s+|#{QuotedFragment}|#{ArgumentSeparator})+/o
-    FilterArgsRegex          = /(?:#{FilterArgumentSeparator}|#{ArgumentSeparator})\s*((?:\w+\s*\:\s*)?#{QuotedFragment})/o
-    JustTagAttributes        = /\A#{TagAttributes}\z/o
-    MarkupWithQuotedFragment = /(#{QuotedFragment})(.*)/om
-
     extend Deprecations::Constants
     deprecate_constants(
-      :FilterMarkupRegex,
-      :FilterParser,
-      :FilterArgsRegex,
-      :JustTagAttributes,
-      :MarkupWithQuotedFragment,
+      [:FilterMarkupRegex, :FilterParser, :FilterArgsRegex, :JustTagAttributes, :MarkupWithQuotedFragment].to_h { |name| [name, Regexes.const_get(name)] },
       alternative: REGEX_CONSTANT_ALTERNATIVE,
     )
 
@@ -57,17 +47,17 @@ module Liquid
 
     def lax_parse(markup)
       @filters = []
-      return unless markup =~ MarkupWithQuotedFragment
+      return unless markup =~ Regexes::MarkupWithQuotedFragment
 
       name_markup   = Regexp.last_match(1)
       filter_markup = Regexp.last_match(2)
       @name         = parse_context.parse_expression(name_markup)
-      if filter_markup =~ FilterMarkupRegex
-        filters = Regexp.last_match(1).scan(FilterParser)
+      if filter_markup =~ Regexes::FilterMarkupRegex
+        filters = Regexp.last_match(1).scan(Regexes::FilterParser)
         filters.each do |f|
           next unless f =~ /\w+/
           filtername = Regexp.last_match(0)
-          filterargs = f.scan(FilterArgsRegex).flatten
+          filterargs = f.scan(Regexes::FilterArgsRegex).flatten
           @filters << lax_parse_filter_expressions(filtername, filterargs)
         end
       end
@@ -151,7 +141,7 @@ module Liquid
       filter_args  = []
       keyword_args = nil
       unparsed_args.each do |a|
-        if (matches = a.match(JustTagAttributes))
+        if (matches = a.match(Regexes::JustTagAttributes))
           keyword_args           ||= {}
           keyword_args[matches[1]] = parse_context.parse_expression(matches[2])
         else

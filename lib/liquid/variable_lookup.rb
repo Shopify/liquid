@@ -11,7 +11,7 @@ module Liquid
     end
 
     def initialize(markup, _string_scanner = nil, cache = nil)
-      lookups = markup.scan(VariableParser)
+      lookups = markup.scan(Regexes::VariableParser)
 
       name = lookups.shift
       if name&.start_with?('[') && name&.end_with?(']')

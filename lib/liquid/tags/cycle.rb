@@ -15,8 +15,8 @@ module Liquid
   # @liquid_syntax
   #   {% cycle string, string, ... %}
   class Cycle < Tag
-    SimpleSyntax = /\A#{QuotedFragment}+/o
-    NamedSyntax  = /\A(#{QuotedFragment})\s*\:\s*(.*)/om
+    SimpleSyntax = /\A#{Regexes::QuotedFragment}+/o
+    NamedSyntax  = /\A(#{Regexes::QuotedFragment})\s*\:\s*(.*)/om
     UNNAMED_CYCLE_PATTERN = /\w+:0x\h{8}/
 
     attr_reader :variables
@@ -112,7 +112,7 @@ module Liquid
 
     def variables_from_string(markup)
       markup.split(',').collect do |var|
-        var =~ /\s*(#{QuotedFragment})\s*/o
+        var =~ /\s*(#{Regexes::QuotedFragment})\s*/o
         next unless Regexp.last_match(1)
 
         var = parse_expression(Regexp.last_match(1))
