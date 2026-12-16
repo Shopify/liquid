@@ -29,11 +29,8 @@ class CountingFileSystem
 end
 
 class CustomInclude < Liquid::Tag
-  Syntax = /(#{Liquid::QuotedFragment}+)(\s+(?:with|for)\s+(#{Liquid::QuotedFragment}+))?/o
-
   def initialize(tag_name, markup, tokens)
-    markup =~ Syntax
-    @template_name = Regexp.last_match(1)
+    @template_name = markup.split.first
     super
   end
 

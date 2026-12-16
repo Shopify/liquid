@@ -29,6 +29,10 @@ module Liquid
     INTEGER_REGEX = /\A(-?\d+)\z/
     FLOAT_REGEX = /\A(-?\d+)\.\d+\z/
 
+    extend Deprecations::Constants
+    deprecate_constants(:RANGES_REGEX, alternative: REGEX_CONSTANT_ALTERNATIVE)
+    deprecate_constants(:DOT, :ZERO, :NINE, :DASH, alternative: "Liquid::Parser or a constant of your own")
+
     class << self
       def safe_parse(parser, _ss = nil, cache = nil)
         parse(parser.expression, nil, cache)

@@ -6,6 +6,7 @@
 * Deprecate parsing in the `:lax`, `:strict` and `:warn` error modes, the `:lax` default included. A parse in one of them warns through `Liquid::Deprecations`; use `:strict2` [CP Clermont]
 * Deprecate `Template#warnings` and `ParseContext#warnings`. Each still returns the syntax errors that the `:warn` error mode recovered from, and warns through `Liquid::Deprecations`; use `:strict2`, which raises them [CP Clermont]
 * Deprecate `Context#warnings`, which Liquid never fills. It still returns its list and warns through `Liquid::Deprecations`; use `Context#errors` [CP Clermont]
+* Deprecate the regex constants `Liquid::FilterSeparator`, `ArgumentSeparator`, `FilterArgumentSeparator`, `VariableAttributeSeparator`, `VariableSegment`, `VariableIncompleteEnd`, `QuotedString`, `QuotedFragment`, `TagAttributes`, `AnyStartingTag`, `PartialTemplateParser`, `TemplateParser` and `VariableParser`, `Liquid::Variable::FilterMarkupRegex`, `FilterParser`, `FilterArgsRegex`, `JustTagAttributes` and `MarkupWithQuotedFragment`, and `Liquid::Expression::RANGES_REGEX`, `DOT`, `ZERO`, `NINE` and `DASH`. A read by the full name still returns the same value and warns through `Liquid::Deprecations`; use `Liquid::Parser` or a regex of your own [CP Clermont]
 
 ## 5.14.1
 

@@ -18,6 +18,16 @@ module Liquid
     JustTagAttributes        = /\A#{TagAttributes}\z/o
     MarkupWithQuotedFragment = /(#{QuotedFragment})(.*)/om
 
+    extend Deprecations::Constants
+    deprecate_constants(
+      :FilterMarkupRegex,
+      :FilterParser,
+      :FilterArgsRegex,
+      :JustTagAttributes,
+      :MarkupWithQuotedFragment,
+      alternative: REGEX_CONSTANT_ALTERNATIVE,
+    )
+
     attr_accessor :filters, :name, :line_number
     attr_reader :parse_context
     alias_method :options, :parse_context

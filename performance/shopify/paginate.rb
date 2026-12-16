@@ -1,7 +1,12 @@
 # frozen_string_literal: true
 
 class Paginate < Liquid::Block
-  Syntax = /(#{Liquid::QuotedFragment})\s*(by\s*(\d+))?/
+  # Copies of Liquid's deprecated regex constants, so this sketch of a host tag parses as before
+  # and the benchmark measures the same work.
+  QuotedString   = /"[^"]*"|'[^']*'/
+  QuotedFragment = /#{QuotedString}|(?:[^\s,\|'"]|#{QuotedString})+/o
+  TagAttributes  = /(\w[\w-]*)\s*\:\s*(#{QuotedFragment})/o
+  Syntax         = /(#{QuotedFragment})\s*(by\s*(\d+))?/
 
   def initialize(tag_name, markup, options)
     super
@@ -15,7 +20,7 @@ class Paginate < Liquid::Block
       end
 
       @attributes = { 'window_size' => 3 }
-      markup.scan(Liquid::TagAttributes) do |key, value|
+      markup.scan(TagAttributes) do |key, value|
         @attributes[key] = value
       end
     else

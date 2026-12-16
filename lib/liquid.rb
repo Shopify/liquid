@@ -22,8 +22,11 @@
 # WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 require "strscan"
+require "liquid/deprecations"
 
 module Liquid
+  extend Deprecations::Constants
+
   FilterSeparator             = /\|/
   ArgumentSeparator           = ','
   FilterArgumentSeparator     = ':'
@@ -45,12 +48,31 @@ module Liquid
   TemplateParser              = /(#{PartialTemplateParser}|#{AnyStartingTag})/om
   VariableParser              = /\[(?>[^\[\]]+|\g<0>)*\]|#{VariableSegment}+\??/o
 
+  REGEX_CONSTANT_ALTERNATIVE = "Liquid::Parser or a regex of your own"
+  private_constant :REGEX_CONSTANT_ALTERNATIVE
+
+  deprecate_constants(
+    :FilterSeparator,
+    :ArgumentSeparator,
+    :FilterArgumentSeparator,
+    :VariableAttributeSeparator,
+    :VariableSegment,
+    :VariableIncompleteEnd,
+    :QuotedString,
+    :QuotedFragment,
+    :TagAttributes,
+    :AnyStartingTag,
+    :PartialTemplateParser,
+    :TemplateParser,
+    :VariableParser,
+    alternative: REGEX_CONSTANT_ALTERNATIVE,
+  )
+
   RAISE_EXCEPTION_LAMBDA = ->(_e) { raise }
   HAS_STRING_SCANNER_SCAN_BYTE = StringScanner.instance_methods.include?(:scan_byte)
 end
 
 require "liquid/version"
-require "liquid/deprecations"
 require "liquid/const"
 require 'liquid/standardfilters'
 require 'liquid/file_system'
