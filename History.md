@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Resolve variables in lower-priority environments in strict variable mode [victorhuii]
+
 * Add `Liquid::Deprecations.warn_on_every_call`, which makes each call to a deprecated API warn, not only the first call for each name [CP Clermont]
 * Deprecate parsing in the `:lax`, `:strict` and `:warn` error modes, the `:lax` default included. A parse in one of them warns through `Liquid::Deprecations`; use `:strict2` [CP Clermont]
 * Deprecate `Template#warnings` and `ParseContext#warnings`. Each still returns the syntax errors that the `:warn` error mode recovered from, and warns through `Liquid::Deprecations`; use `:strict2`, which raises them [CP Clermont]

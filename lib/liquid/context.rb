@@ -267,18 +267,25 @@ module Liquid
     attr_reader :base_scope_depth
 
     def try_variable_find_in_environments(key, raise_on_not_found:)
+      strict_lookup = @strict_variables && raise_on_not_found
       @environments.each do |environment|
+        next if strict_lookup && environment.respond_to?(:key?) && !environment.key?(key)
+
         found_variable = lookup_and_evaluate(environment, key, raise_on_not_found: raise_on_not_found)
-        if !found_variable.nil? || @strict_variables && raise_on_not_found
+        if !found_variable.nil? || strict_lookup
           return found_variable
         end
       end
       @static_environments.each do |environment|
+        next if strict_lookup && environment.respond_to?(:key?) && !environment.key?(key)
+
         found_variable = lookup_and_evaluate(environment, key, raise_on_not_found: raise_on_not_found)
-        if !found_variable.nil? || @strict_variables && raise_on_not_found
+        if !found_variable.nil? || strict_lookup
           return found_variable
         end
       end
+      raise Liquid::UndefinedVariable, "undefined variable #{key}" if strict_lookup
+
       nil
     end
 
