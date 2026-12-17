@@ -11,10 +11,26 @@ project merges. Follow both.
 - Run one test file with `bundle exec ruby -Ilib -Itest test/<path>_test.rb`. Set
   `LIQUID_PARSER_MODE` to `lax`, `strict` or `strict2` to pick the parser.
 - `bundle exec rake spec` runs [liquid-spec](https://github.com/Shopify/liquid-spec) against each
-  adapter in `spec/`. The Gemfile pins the liquid-spec revision. CI runs this too.
+  adapter in `spec/`, on the default suites and the opt-in `parser_errors` suite, with the lists
+  below. The Gemfile pins the liquid-spec revision. CI runs this too.
 - Every change has tests.
 - A change that users notice adds a line under `## Unreleased` at the top of `History.md`.
   Only a release pull request changes `lib/liquid/version.rb`.
+
+## Changing a pinned spec's result
+
+liquid-spec matches parse error messages and outputs exactly, so a change that alters a pinned
+spec's result fails `rake spec` until liquid-spec takes the change and a release moves the pin.
+Three lists let a pull request say so, and CI checks each entry:
+
+- A new spec file for liquid-spec goes in `spec/proposed/`. See `spec/proposed/README.md`.
+- A pinned spec that expects a parse error and now renders goes in `spec/deprecated/`. See
+  `spec/deprecated/README.md`. Only a parse error may become a success.
+- A pinned spec that expects a parse error and still fails to parse, with another message, goes in
+  `spec/reworded/`. See `spec/reworded/README.md`.
+
+Only a release pull request moves the liquid-spec pin. It removes the entries that the new pin
+holds.
 
 ## No regex for parsing
 

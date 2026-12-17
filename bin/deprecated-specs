@@ -1,0 +1,132 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Checks and prints the specs listed in spec/deprecated/ and spec/reworded/
+# (see their README.md files).
+#
+#   bin/deprecated-specs names            Print the names liquid-spec can report for the
+#                                         specs both list, one per line, for
+#                                         liquid-spec's --known-failures=FILE.
+#   bin/deprecated-specs suites           Print the liquid-spec suites CI runs, one
+#                                         per line, for liquid-spec's -s SUITE.
+#   bin/deprecated-specs check [ADAPTER]  Check every listed spec against the pinned
+#                                         liquid-spec and ADAPTER (default
+#                                         spec/ruby_liquid.rb). Needs BUNDLE_WITH=spec.
+
+require_relative '../spec/support/deprecated_specs'
+
+def check(adapter)
+  entries = DeprecatedSpecs.load
+  if entries.empty?
+    puts 'spec/deprecated/ and spec/reworded/ list no specs.'
+    return true
+  end
+
+  require 'bundler/setup'
+  require 'liquid/spec/cli/adapter_dsl'
+
+  # Load the adapter, and with it liquid, before liquid-spec, as liquid-spec does.
+  LiquidSpec.reset!
+  LiquidSpec.running_from_cli!
+  Kernel.load(File.expand_path(adapter))
+  LiquidSpec.run_setup!
+  require 'liquid/spec'
+  require 'liquid/spec/deps/liquid_ruby'
+  require 'liquid/spec/cli/runner'
+
+  config = LiquidSpec.config
+  corpus = DeprecatedSpecs::SUITES.flat_map { |suite| Liquid::Spec.load_specs(suite: suite.to_sym) }
+  proposed = Dir[File.expand_path('../spec/proposed/*.yml', __dir__)].flat_map do |path|
+    Liquid::Spec::SpecLoader.load_file(path)
+  end
+
+  specs_dir = "#{File.realpath(Liquid::Spec::SPEC_DIR)}/"
+  problems = DeprecatedSpecs.problems(
+    entries,
+    corpus: corpus,
+    source: ->(spec) { spec.source_file && File.realpath(spec.source_file).delete_prefix(specs_dir) },
+    proposed: proposed,
+    skipped: ->(spec) { runnable_variants(spec, config).empty? },
+    renders: ->(spec) { runnable_variants(spec, config).filter_map { |variant| render_error(variant) }.first },
+    compiles: ->(spec) { DeprecatedSpecs.compile_result(runnable_variants(spec, config).map { |variant| compile_error(variant) }) },
+  )
+
+  if problems.empty?
+    deprecated, reworded = entries.partition { |entry| entry.kind == :deprecated }
+    puts "spec/deprecated/: #{deprecated.size} specs now compile and render on #{adapter}." unless deprecated.empty?
+    puts "spec/reworded/: #{reworded.size} specs still fail to parse on #{adapter}." unless reworded.empty?
+    true
+  else
+    warn("spec/deprecated/ and spec/reworded/ have #{problems.size} #{problems.size == 1 ? "problem" : "problems"} on #{adapter}:")
+    problems.each { |problem| warn("- #{problem}") }
+    false
+  end
+end
+
+# The parse modes liquid-spec runs the spec in on this adapter, one copy of
+# the spec for each, without the ones the adapter skips. liquid-spec's runner
+# owns the rule that picks the modes, so the check asks it rather than
+# repeating the rule.
+def runnable_variants(spec, config)
+  Liquid::Spec::CLI::Runner.send(:expand_error_mode_variants, [spec])
+    .reject { |variant| variant.skipped_by?(config.missing_features) }
+end
+
+# nil when the spec's template compiles and renders on the adapter, as
+# liquid-spec runs it; otherwise the error it raised.
+def render_error(spec)
+  filesystem = spec.instantiate_filesystem
+  template_factory = spec.instantiate_template_factory
+  context = LiquidSpec.adapter_context(spec)
+
+  registers = { file_system: filesystem, template_factory: template_factory }.compact
+  render_options = {
+    registers: registers,
+    strict_errors: true,
+    resource_limits: spec.raw_resource_limits.empty? ? nil : spec.raw_resource_limits,
+  }.compact
+
+  Liquid::Spec::TimeFreezer.freeze(Liquid::Spec::AdapterRunner::TEST_TIME) do
+    LiquidSpec.do_compile(spec.template, compile_options(spec, filesystem), context)
+    LiquidSpec.do_render(spec.instantiate_environment, render_options, context)
+  end
+  nil
+rescue StandardError => e
+  "#{e.class}: #{e.message.lines.first&.strip}"
+end
+
+# nil when the spec's template compiles on the adapter, as liquid-spec
+# compiles it; otherwise the exception it raised.
+def compile_error(spec)
+  context = LiquidSpec.adapter_context(spec)
+  LiquidSpec.do_compile(spec.template, compile_options(spec, spec.instantiate_filesystem), context)
+  nil
+rescue StandardError => e
+  e
+end
+
+def compile_options(spec, filesystem)
+  {
+    line_numbers: true,
+    error_mode: spec.error_mode&.to_sym || spec.source_required_options&.dig(:error_mode),
+    file_system: filesystem,
+    template_name: spec.template_name,
+  }.compact
+end
+
+begin
+  case ARGV[0]
+  when 'names'
+    DeprecatedSpecs.load.each { |entry| puts entry.known_failure_names }
+  when 'suites'
+    puts DeprecatedSpecs::SUITES
+  when 'check'
+    exit(check(ARGV[1] || 'spec/ruby_liquid.rb') ? 0 : 1)
+  else
+    warn('Usage: bin/deprecated-specs names | suites | check [ADAPTER]')
+    exit(2)
+  end
+rescue DeprecatedSpecs::Error => e
+  warn("spec/deprecated/ or spec/reworded/ is invalid:\n#{e.message}")
+  exit(1)
+end
