@@ -56,7 +56,9 @@ module Liquid
     end
     # rubocop:enable Metrics/ParameterLists
 
+    # Liquid itself adds nothing to this list. A future major version removes it.
     def warnings
+      Deprecations.warn("Context#warnings", "Context#errors")
       @warnings ||= []
     end
 
@@ -153,7 +155,7 @@ module Liquid
         subcontext.filters  = @filters
         subcontext.strainer = nil
         subcontext.errors   = errors
-        subcontext.warnings = warnings
+        subcontext.warnings = (@warnings ||= [])
         subcontext.disabled_tags = @disabled_tags
       end
     end

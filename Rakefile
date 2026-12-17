@@ -149,10 +149,13 @@ task :console do
   exec 'irb -I lib -r liquid'
 end
 
-desc('run liquid-spec suite across all adapters')
-task :spec do
-  Dir['./spec/*.rb'].sort.each do |adapter|
-    puts "=== Running #{adapter} ==="
-    sh 'bundle', 'exec', 'liquid-spec', 'run', adapter, '--no-max-failures'
-  end
+Rake::TestTask.new(:spec_tooling_test) do |t|
+  t.libs << 'lib' << 'test'
+  t.test_files = FileList['test/spec_tooling/**/*_test.rb']
+  t.verbose    = false
+end
+
+desc('run liquid-spec suites across all adapters, with spec/proposed, spec/deprecated and spec/reworded')
+task spec: :spec_tooling_test do
+  sh 'bin/liquid-spec-all-adapters'
 end

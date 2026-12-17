@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs liquid-spec with every adapter, on every suite CI runs (the default
+# suites and the opt-in parser_errors; see bin/deprecated-specs suites), plus
+# the specs proposed alongside this repository's changes (see
+# spec/proposed/README.md). Specs listed in spec/deprecated/ and
+# spec/reworded/ are known failures, after bin/deprecated-specs checks that the
+# change makes each deprecated one compile and render, and that each reworded
+# one still fails to parse (see their README.md files).
+set -u
+known_failures=$(mktemp)
+trap 'rm -f "$known_failures"' EXIT
+bin/deprecated-specs names > "$known_failures" || exit 1
+suites=$(bin/deprecated-specs suites) || exit 1
+
+status=0
+for adapter in spec/*.rb; do
+  echo "=== Running $adapter ==="
+  bin/deprecated-specs check "$adapter" || status=1
+  for suite in $suites; do
+    echo "--- Suite $suite ---"
+    bundle exec liquid-spec run "$adapter" -s "$suite" --add-specs="spec/proposed/*.yml" \
+      --known-failures="$known_failures" --no-max-failures || status=1
+  done
+done
+exit $status

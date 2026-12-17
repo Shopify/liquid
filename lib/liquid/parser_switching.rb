@@ -24,7 +24,7 @@ module Liquid
       when :strict
         raise
       when :warn
-        parse_context.warnings << e
+        parse_context.syntax_warnings << e
       end
       lax_parse(markup)
     end
@@ -39,7 +39,7 @@ module Liquid
         begin
           strict2_parse_with_error_context(markup)
         rescue SyntaxError => e
-          parse_context.warnings << e
+          parse_context.syntax_warnings << e
           lax_parse(markup)
         end
       end

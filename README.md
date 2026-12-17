@@ -104,19 +104,19 @@ when templates are invalid. You can enable this new parser like this:
 
 ```ruby
 Liquid::Environment.default.error_mode = :strict2 # Raises a SyntaxError when invalid syntax is used in all tags
-Liquid::Environment.default.error_mode = :strict  # Raises a SyntaxError when invalid syntax is used in some tags
-Liquid::Environment.default.error_mode = :warn    # Adds strict errors to template.errors but continues as normal
-Liquid::Environment.default.error_mode = :lax     # The default mode, accepts almost anything.
+Liquid::Environment.default.error_mode = :strict  # Deprecated. Raises a SyntaxError when invalid syntax is used in some tags
+Liquid::Environment.default.error_mode = :warn    # Deprecated. Adds strict errors to template.errors but continues as normal
+Liquid::Environment.default.error_mode = :lax     # Deprecated. The default mode, accepts almost anything.
 ```
 
 If you want to set the error mode only on specific templates you can pass `:error_mode` as an option to `parse`:
 ```ruby
-Liquid::Template.parse(source, error_mode: :strict)
+Liquid::Template.parse(source, error_mode: :strict2)
 ```
-This is useful for doing things like enabling strict mode only in the theme editor.
 
-It is recommended that you enable `:strict` or `:warn` mode on new apps to stop invalid templates from being created.
-It is also recommended that you use it in the template editors of existing apps to give editors better error messages.
+The `:lax`, `:strict` and `:warn` modes are deprecated, and so is the `:lax` default. A future major version
+parses every template as `:strict2` does. A parse in a deprecated mode writes a `[DEPRECATION]` warning
+through `Liquid::Deprecations`. Set `error_mode: :strict2` to stop it.
 
 ### Undefined variables and filters
 
