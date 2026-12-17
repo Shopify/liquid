@@ -116,8 +116,13 @@ module Liquid
       @variable_name = p.consume(:id)
       raise SyntaxError, options[:locale].t("errors.syntax.for_invalid_in") unless p.id?("in")
 
-      collection_markup = nil
-      @collection_name = strict2_parse_expression(p) { |parsed_markup| collection_markup = parsed_markup }
+      if p.look(:open_round)
+        collection_markup = nil
+        @collection_name = strict2_parse_expression(p) { |parsed_markup| collection_markup = parsed_markup }
+      else
+        collection_markup = p.expression
+        @collection_name = parse_expression(collection_markup, safe: true)
+      end
       @name = "#{@variable_name}-#{collection_markup}"
       @reversed = p.id?("reversed")
 
