@@ -5,8 +5,13 @@ module Liquid
     def self.parse(start_markup, end_markup, string_scanner, cache = nil)
       start_obj = Expression.parse(start_markup, string_scanner, cache)
       end_obj   = Expression.parse(end_markup, string_scanner, cache)
+
+      from_expressions(start_obj, end_obj, start_markup, end_markup)
+    end
+
+    def self.from_expressions(start_obj, end_obj, start_markup, end_markup)
       if start_obj.respond_to?(:evaluate) || end_obj.respond_to?(:evaluate)
-        new(start_obj, end_obj)
+        new(start_obj, end_obj).freeze
       else
         begin
           start_obj.to_i..end_obj.to_i

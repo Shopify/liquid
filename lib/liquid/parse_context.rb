@@ -75,8 +75,8 @@ module Liquid
       )
     end
 
-    def safe_parse_expression(parser)
-      Expression.safe_parse(parser, nil, @expression_cache)
+    def safe_parse_expression(parser, &block)
+      Expression.safe_parse(parser, nil, @expression_cache, &block)
     end
 
     def parse_expression(markup, safe: false)
