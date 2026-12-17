@@ -512,6 +512,20 @@ class ContextTest < Minitest::Test
     assert_equal('static', context['unshadowed'])
   end
 
+  def test_static_environments_are_read_with_lower_priority_in_strict_mode
+    context = Context.build(
+      environments: [{ 'shadowed' => 'dynamic', 'nil_value' => nil }, { 'other' => false }],
+      static_environments: [{ 'shadowed' => 'static', 'nil_value' => 'static' }, { 'unshadowed' => 'static' }],
+    )
+    context.strict_variables = true
+
+    assert_equal('dynamic', context['shadowed'])
+    assert_equal('static', context['unshadowed'])
+    assert_equal(false, context['other'])
+    assert_nil(context['nil_value'])
+    assert_raises(UndefinedVariable) { context['missing'] }
+  end
+
   def test_apply_global_filter_when_no_global_filter_exist
     context = Context.new
     assert_equal('hi', context.apply_global_filter('hi'))
