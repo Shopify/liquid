@@ -58,7 +58,11 @@ module Liquid
     # method will be removed.
     def render_to_output_buffer(context, output)
       render_result = render(context)
-      output << render_result if render_result
+      if render_result
+        text = String.try_convert(render_result)
+        text ||= render_result.is_a?(Array) ? render_result.join : render_result.to_s
+        output << text
+      end
       output
     end
 
