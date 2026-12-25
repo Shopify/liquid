@@ -555,4 +555,27 @@ class TableRowTest < Minitest::Test
       { 'numbers' => range },
     )
   end
+
+  def test_non_finite_attributes_raise_a_liquid_error
+    huge = "#{"3" * 400}.5"
+
+    ["cols", "limit", "offset"].each do |attribute|
+      assert_template_result(
+        "Liquid error (line 1): invalid integer",
+        "{% tablerow n in (1..2) #{attribute}:#{huge} %}{{ n }}{% endtablerow %}",
+        render_errors: true,
+      )
+    end
+  end
+
+  def test_non_finite_range_bound_raises_a_syntax_error
+    huge = "#{"3" * 400}.5"
+
+    ["(1..#{huge})", "(#{huge}..1)"].each do |range|
+      assert_match_syntax_error(
+        "bounds must be finite numbers",
+        "{% tablerow n in #{range} %}{% endtablerow %}",
+      )
+    end
+  end
 end
