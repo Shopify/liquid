@@ -6,6 +6,7 @@
 * Deprecate parsing in the `:lax`, `:strict` and `:warn` error modes, the `:lax` default included. A parse in one of them warns through `Liquid::Deprecations`; use `:strict2` [CP Clermont]
 * Deprecate `Template#warnings` and `ParseContext#warnings`. Each still returns the syntax errors that the `:warn` error mode recovered from, and warns through `Liquid::Deprecations`; use `:strict2`, which raises them [CP Clermont]
 * Deprecate `Context#warnings`, which Liquid never fills. It still returns its list and warns through `Liquid::Deprecations`; use `Context#errors` [CP Clermont]
+* Allow single-character template names in `Liquid::LocalFileSystem` [Justin Dhillon]
 
 ## 5.14.1
 
