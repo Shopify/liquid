@@ -134,7 +134,7 @@ module Liquid
 
     def to_integer(value)
       value.to_i
-    rescue NoMethodError
+    rescue NoMethodError, ::FloatDomainError
       raise Liquid::ArgumentError, "invalid integer"
     end
   end

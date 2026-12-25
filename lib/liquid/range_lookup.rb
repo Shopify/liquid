@@ -10,6 +10,8 @@ module Liquid
       else
         begin
           start_obj.to_i..end_obj.to_i
+        rescue ::FloatDomainError
+          raise Liquid::SyntaxError, "Invalid range expression: bounds must be finite numbers"
         rescue NoMethodError
           invalid_expr = start_markup unless start_obj.respond_to?(:to_i)
           invalid_expr ||= end_markup unless end_obj.respond_to?(:to_i)
