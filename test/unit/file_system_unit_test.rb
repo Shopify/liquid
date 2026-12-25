@@ -13,8 +13,12 @@ class FileSystemUnitTest < Minitest::Test
 
   def test_local
     file_system = Liquid::LocalFileSystem.new("/some/path")
+    assert_equal("/some/path/_B.liquid", file_system.full_path("B"))
     assert_equal("/some/path/_mypartial.liquid", file_system.full_path("mypartial"))
     assert_equal("/some/path/dir/_mypartial.liquid", file_system.full_path("dir/mypartial"))
+
+    assert_raises(FileSystemError) { file_system.full_path("") }
+    assert_raises(FileSystemError) { file_system.full_path("!") }
 
     assert_raises(FileSystemError) do
       file_system.full_path("../dir/mypartial")
