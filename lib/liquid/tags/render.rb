@@ -49,7 +49,7 @@ module Liquid
     def render_tag(context, output)
       # The expression should be a String literal, which parses to a String object
       template_name = @template_name_expr
-      raise ::ArgumentError unless template_name.is_a?(String)
+      raise ArgumentError, options[:locale].t("errors.syntax.render") unless template_name.is_a?(String)
 
       partial = PartialCache.load(
         template_name,
@@ -119,12 +119,14 @@ module Liquid
       raise SyntaxError, options[:locale].t("errors.syntax.render") unless markup =~ SYNTAX
 
       template_name = Regexp.last_match(1)
+      raise SyntaxError, options[:locale].t("errors.syntax.render") unless template_name.match?(/\A#{QuotedString}\z/o)
       with_or_for = Regexp.last_match(3)
       variable_name = Regexp.last_match(4)
 
       @alias_name = Regexp.last_match(6)
       @variable_name_expr = variable_name ? parse_expression(variable_name) : nil
       @template_name_expr = parse_expression(template_name)
+      raise SyntaxError, options[:locale].t("errors.syntax.render") unless @template_name_expr.is_a?(String)
       @is_for_loop = (with_or_for == FOR)
 
       @attributes = {}

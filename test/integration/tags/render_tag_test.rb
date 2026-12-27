@@ -105,6 +105,13 @@ class RenderTagTest < Minitest::Test
     assert_syntax_error("{% assign name = 'snippet' %}{% render name %}")
   end
 
+  def test_render_with_adjacent_strings_raises_syntax_error
+    with_error_modes(:lax, :strict, :strict2) do
+      assert_syntax_error(%q({% render 'a'"b" %}))
+      assert_syntax_error(%q({% render 'a''b' %}))
+    end
+  end
+
   def test_strict2_parsing_errors
     with_error_modes(:lax, :strict) do
       assert_template_result(
