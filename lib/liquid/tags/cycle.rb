@@ -56,21 +56,21 @@ module Liquid
     private
 
     # cycle [name:] expression(, expression)*
-    def strict2_parse(markup)
+    def strict2_parse(markup, legacy: false)
       p = @parse_context.new_parser(markup)
 
       @variables = []
 
       raise SyntaxError, options[:locale].t("errors.syntax.cycle") if p.look(:end_of_string)
 
-      first_expression = safe_parse_expression(p)
+      first_expression = cycle_expression(p, legacy)
       if p.look(:colon)
         # cycle name: expr1, expr2, ...
         @name = first_expression
         @is_named = true
         p.consume(:colon)
         # After the colon, parse the first variable (required for named cycles)
-        @variables << maybe_dup_lookup(safe_parse_expression(p))
+        @variables << maybe_dup_lookup(cycle_expression(p, legacy))
       else
         # cycle expr1, expr2, ...
         @variables << maybe_dup_lookup(first_expression)
@@ -80,14 +80,26 @@ module Liquid
       while p.consume?(:comma)
         break if p.look(:end_of_string)
 
-        @variables << maybe_dup_lookup(safe_parse_expression(p))
+        @variables << maybe_dup_lookup(cycle_expression(p, legacy))
       end
 
       p.consume(:end_of_string)
 
+      # Legacy cycles omit nil values before building the shared counter key.
+      @variables.compact! if legacy
+
       unless @is_named
         @name = @variables.to_s
         @is_named = !@name.match?(UNNAMED_CYCLE_PATTERN)
+      end
+    end
+
+    def cycle_expression(parser, legacy)
+      if legacy && (dot = parser.consume?(:dot))
+        # A leading dot makes .5 a lookup for "5" in legacy cycles.
+        parse_expression(dot + parser.expression, safe: true)
+      else
+        safe_parse_expression(parser)
       end
     end
 
@@ -96,6 +108,9 @@ module Liquid
     end
 
     def lax_parse(markup)
+      strict2_parse(markup, legacy: true)
+    rescue SyntaxError
+      # Keep accepting legacy markup with trailing expressions.
       case markup
       when NamedSyntax
         @variables = variables_from_string(Regexp.last_match(2))
