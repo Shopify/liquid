@@ -49,9 +49,16 @@ module Liquid
     def render_to_output_buffer(context, output)
       counter_environment = context.environments.first
       value = counter_environment[@variable_name] || 0
-      value -= 1
-      counter_environment[@variable_name] = value
-      output << value.to_s
+      next_value = begin
+        value - 1
+      rescue TypeError, NoMethodError
+        raise if value.is_a?(Numeric)
+
+        raise Liquid::ArgumentError, "'decrement' requires a numeric value for '#{@variable_name}'"
+      end
+      counter_environment[@variable_name] = next_value
+
+      output << next_value.to_s
       output
     end
   end
