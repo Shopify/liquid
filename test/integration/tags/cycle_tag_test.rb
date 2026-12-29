@@ -13,6 +13,42 @@ class CycleTagTest < Minitest::Test
     assert_template_result("123", template)
   end
 
+  def test_cycle_keeps_commas_in_quoted_values
+    template = "{% for i in (1..4) %}[{% cycle 'a,b', 'c' %}]{% endfor %}"
+    assert_template_result("[a,b][c][a,b][c]", template)
+  end
+
+  def test_named_cycle_keeps_commas_in_quoted_values
+    template = '{% for i in (1..4) %}[{% cycle "group": "1,2", "3" %}]{% endfor %}'
+    assert_template_result("[1,2][3][1,2][3]", template)
+  end
+
+  def test_cycle_with_spaces_in_a_bracketed_group_name
+    with_error_modes(:lax, :strict) do
+      template = "{% cycle [ 'n' ]: 'a', 'b' %}{% cycle ['n']: 'a', 'b' %}"
+      assert_template_result("ab", template, { "n" => "group" })
+    end
+  end
+
+  def test_cycle_with_spaces_in_a_variable_lookup
+    template = "{% cycle item . label, 'other' %}"
+    assert_template_result("first", template, { "item" => { "label" => "first" } })
+  end
+
+  def test_cycle_still_skips_nil_values_in_legacy_modes
+    with_error_modes(:lax, :strict) do
+      template = "{% cycle nil, null, 'a', 'b' %}{% cycle 'a', 'b' %}"
+      assert_template_result("ab", template)
+    end
+  end
+
+  def test_cycle_keeps_quoted_commas_alongside_legacy_lookups
+    with_error_modes(:lax, :strict, :warn) do
+      template = "{% for i in (1..3) %}[{% cycle .5, 'a,b', .4 %}]{% endfor %}"
+      assert_template_result("[five][a,b][four]", template, { "5" => "five", "4" => "four" })
+    end
+  end
+
   def test_cycle_with_variables_inside_for_loop
     template = <<~LIQUID
       {%- assign a = 1 -%}
