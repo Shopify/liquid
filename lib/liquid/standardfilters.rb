@@ -398,17 +398,15 @@ module Liquid
     # @liquid_syntax array | sort
     # @liquid_return [array[untyped]]
     def sort(input, property = nil)
-      ary = InputIterator.new(input, context)
-
-      return [] if ary.empty?
+      ary = InputIterator.new(input, context).to_a
 
       if property.nil?
-        ary.sort do |a, b|
+        ary.sort! do |a, b|
           nil_safe_compare(a, b)
         end
       elsif ary.all? { |el| el.respond_to?(:[]) }
         begin
-          ary.sort { |a, b| nil_safe_compare(a[property], b[property]) }
+          ary.sort! { |a, b| nil_safe_compare(a[property], b[property]) }
         rescue TypeError
           raise_property_error(property)
         end
@@ -427,17 +425,15 @@ module Liquid
     # @liquid_syntax array | sort_natural
     # @liquid_return [array[untyped]]
     def sort_natural(input, property = nil)
-      ary = InputIterator.new(input, context)
-
-      return [] if ary.empty?
+      ary = InputIterator.new(input, context).to_a
 
       if property.nil?
-        ary.sort do |a, b|
+        ary.sort! do |a, b|
           nil_safe_casecmp(a, b)
         end
       elsif ary.all? { |el| el.respond_to?(:[]) }
         begin
-          ary.sort { |a, b| nil_safe_casecmp(a[property], b[property]) }
+          ary.sort! { |a, b| nil_safe_casecmp(a[property], b[property]) }
         rescue TypeError
           raise_property_error(property)
         end
@@ -480,7 +476,7 @@ module Liquid
     # @liquid_syntax array | has: string, string
     # @liquid_return [boolean]
     def has(input, property, target_value = nil)
-      filter_array(input, property, target_value, false) { |ary, &block| ary.any?(&block) }
+      filter_array(input, property, target_value) { |ary, &block| ary.any?(&block) }
     end
 
     # @liquid_public_docs
@@ -493,7 +489,7 @@ module Liquid
     # @liquid_syntax array | find: string, string
     # @liquid_return [untyped]
     def find(input, property, target_value = nil)
-      filter_array(input, property, target_value, nil) { |ary, &block| ary.find(&block) }
+      filter_array(input, property, target_value) { |ary, &block| ary.find(&block) }
     end
 
     # @liquid_public_docs
@@ -506,7 +502,7 @@ module Liquid
     # @liquid_syntax array | find_index: string, string
     # @liquid_return [number]
     def find_index(input, property, target_value = nil)
-      filter_array(input, property, target_value, nil) { |ary, &block| ary.find_index(&block) }
+      filter_array(input, property, target_value) { |ary, &block| ary.find_index(&block) }
     end
 
     # @liquid_public_docs
@@ -521,8 +517,6 @@ module Liquid
 
       if property.nil?
         ary.uniq
-      elsif ary.empty? # The next two cases assume a non-empty array.
-        []
       else
         ary.uniq do |item|
           item[property]
@@ -581,8 +575,6 @@ module Liquid
 
       if property.nil?
         ary.compact
-      elsif ary.empty? # The next two cases assume a non-empty array.
-        []
       else
         ary.reject do |item|
           item[property].nil?
@@ -978,7 +970,6 @@ module Liquid
     # @liquid_return [number]
     def sum(input, property = nil)
       ary = InputIterator.new(input, context)
-      return 0 if ary.empty?
 
       values_for_sum = ary.map do |item|
         if property.nil?
@@ -1003,10 +994,8 @@ module Liquid
 
     attr_reader :context
 
-    def filter_array(input, property, target_value, default_value = [], &block)
+    def filter_array(input, property, target_value, &block)
       ary = InputIterator.new(input, context)
-
-      return default_value if ary.empty?
 
       block.call(ary) do |item|
         if target_value.nil?
@@ -1103,11 +1092,6 @@ module Liquid
 
       def compact
         to_a.compact
-      end
-
-      def empty?
-        @input.each { return false }
-        true
       end
 
       def each
