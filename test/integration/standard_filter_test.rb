@@ -68,6 +68,18 @@ class StandardFiltersTest < Minitest::Test
   Filters = Class.new(Liquid::StrainerTemplate)
   Filters.add_filter(Liquid::StandardFilters)
 
+  class SinglePassDrop < Liquid::Drop
+    include Enumerable
+
+    def initialize(*items)
+      @items = items
+    end
+
+    def each
+      yield @items.shift until @items.empty?
+    end
+  end
+
   include Liquid
 
   def setup
@@ -585,6 +597,37 @@ class StandardFiltersTest < Minitest::Test
 
   def test_sort_works_on_enumerables
     assert_template_result("213", '{{ foo | sort: "bar" | map: "foo" }}', { "foo" => TestEnumerable.new })
+  end
+
+  def test_sort_on_single_pass_enumerables
+    a = { "name" => "a" }
+    b = { "name" => "b" }
+    assert_equal([a, b], @filters.sort(SinglePassDrop.new(b, a), "name"))
+    assert_equal([a, b], @filters.sort_natural(SinglePassDrop.new(b, a), "name"))
+  end
+
+  def test_collection_filters_keep_the_first_item_of_single_pass_enumerables
+    first = { "name" => "a" }
+    last = { "name" => nil }
+    assert_equal([first], @filters.where(SinglePassDrop.new(first, last), "name"))
+    assert_equal([first, last], @filters.reject(SinglePassDrop.new(first, last), "name", "b"))
+    assert_equal([first, last], @filters.uniq(SinglePassDrop.new(first, last, last), "name"))
+    assert_equal([first], @filters.compact(SinglePassDrop.new(first, last), "name"))
+  end
+
+  def test_search_filters_stop_at_the_first_match_on_single_pass_enumerables
+    first = { "available" => true }
+    last = { "available" => false }
+    { has: true, find: first, find_index: 0 }.each do |filter, expected|
+      input = SinglePassDrop.new(first, last)
+      assert_equal(expected, @filters.public_send(filter, input, "available"))
+      assert_equal([last], input.to_a)
+    end
+  end
+
+  def test_sum_on_single_pass_enumerables
+    items = SinglePassDrop.new({ "quantity" => 2 }, { "quantity" => 3 })
+    assert_template_result("5", '{{ items | sum: "quantity" }}', { "items" => items })
   end
 
   def test_first_and_last_call_to_liquid
