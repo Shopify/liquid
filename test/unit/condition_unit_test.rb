@@ -55,6 +55,13 @@ class ConditionUnitTest < Minitest::Test
     assert_evaluates_false('bob', 'contains', '---')
   end
 
+  def test_contains_compares_strings_with_the_rendered_form_of_the_right_operand
+    assert_evaluates_true('only 19.99 today', 'contains', BigDecimal('19.99'))
+    assert_evaluates_false('0.1999e2', 'contains', BigDecimal('19.99'))
+    assert_evaluates_true('only 19.99 today', 'contains', 19.99)
+    assert_evaluates_true('{"a"=>1}', 'contains', { 'a' => 1 })
+  end
+
   def test_contains_binary_encoding_compatibility_with_utf8
     assert_evaluates_true('🙈'.b, 'contains', '🙈')
     assert_evaluates_true('🙈', 'contains', '🙈'.b)

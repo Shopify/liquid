@@ -39,9 +39,9 @@ module Liquid
       val = context.evaluate(@variables[iteration])
 
       if val.is_a?(Array)
-        val = val.join
+        val = val.flatten.map { |item| Utils.to_s(item) }.join
       elsif !val.is_a?(String)
-        val = val.to_s
+        val = Utils.to_s(val)
       end
 
       output << val

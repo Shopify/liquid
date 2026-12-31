@@ -177,4 +177,16 @@ class CycleTagTest < Minitest::Test
       assert_match(/Unexpected character =/, error.message)
     end
   end
+
+  def test_cycle_outputs_values_like_a_variable
+    price = BigDecimal("19.99")
+
+    [price, [price, "a"], [[price], nil], { "a" => 1 }, [{ "a" => 1 }]].each do |value|
+      expected = Template.parse("{{ value }}").render("value" => value)
+
+      assert_template_result(expected, "{% cycle value, 'b' %}", { "value" => value })
+    end
+
+    assert_template_result("19.99", "{% cycle price, 'b' %}", { "price" => price })
+  end
 end
