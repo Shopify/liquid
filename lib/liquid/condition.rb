@@ -19,7 +19,7 @@ module Liquid
       '<=' => :<=,
       'contains' => lambda do |_cond, left, right|
         if left && right && left.respond_to?(:include?)
-          right = right.to_s if left.is_a?(String)
+          right = Liquid::Utils.to_s(right) if left.is_a?(String)
           left.include?(right)
         else
           false
